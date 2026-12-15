@@ -16,12 +16,12 @@ jobs:
           - {runner: macos-15, arch: arm64}
     steps:
       - name: Get test recipe
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           path: recipe
           persist-credentials: false
       - name: Get pinned core
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: 99133fe12df3d2227b037842ec240e15d6e91034
           path: core
