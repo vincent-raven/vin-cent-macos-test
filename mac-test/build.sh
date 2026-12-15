@@ -2,7 +2,7 @@
 set -euo pipefail
 src=$1
 arch=$2
-rev=410dbc4a34409cc214bea5f6d6629fd1cbc04d6c
+rev=99133fe12df3d2227b037842ec240e15d6e91034
 [[ "$(uname -s)" == Darwin && "$(uname -m)" == "$arch" && "$(id -u)" != 0 ]]
 [[ "$(git -C "$src" rev-parse HEAD)" == "$rev" ]]
 testdir=$(cd "$(dirname "$0")" && pwd)

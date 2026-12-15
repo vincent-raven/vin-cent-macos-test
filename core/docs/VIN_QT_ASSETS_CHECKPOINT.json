@@ -1,0 +1,46 @@
+{
+  "baseline_git_head": "3921b06909b508e9aa18800e1f5c887359a56b48",
+  "scope": "Tested Qt asset foundation; full-wallet redesign remains ongoing",
+  "features": [
+    "VIN-CENT branding and asset-form styling",
+    "dedicated expandable My assets page",
+    "six shared expandable asset selectors",
+    "exact selection across model refreshes",
+    "ordinary VINDEV main issuance without X-session authorization",
+    "parent-owner requirements for child issuance and reissuance",
+    "out-of-tree locale resource generation",
+    "optional currency-selector startup guard"
+  ],
+  "permanent_qt_checks": 32,
+  "root_structural_checks": 14,
+  "fresh_wallet_disabled_startup_checks": 4,
+  "funded_child_resume_checks": 8,
+  "earlier_child_positive_checks": 4,
+  "qt_main_transaction": "2b4f263e395d8fd940eaa3c94adae55b914d65b407db573dd672a821388f4785",
+  "qt_main_block": "794685c351c5958412e8de298277208b2396e5a6bde4ae2341c9cee2668cbdb5",
+  "qt_main_fee_atoms": 350550,
+  "funded_qt_evidence": {
+    "result": "/home/vincent2-0/vin-cent/checkpoints/step1035-qt-main-confirmed-5_j33w5n/result.json",
+    "sha256": "332c200ae05a23d230b091c3439c8fde71bd8a2ab720b7aca4ca4df4806cda81",
+    "gui_sha256": "3977f0e26bdf9eb4b08540b08adcbbd09dfb3ea35f9cd92eb048e1b8536dfb09"
+  },
+  "fresh_startup_evidence": {
+    "result": "/home/vincent2-0/vin-cent/checkpoints/step1041c-qt-currency-startup-xndp7a6y/result.json",
+    "sha256": "584cb3b6b5900aa9a8d425db1dc905e8528f642aa08e5bcacef7d5ad30204bb5",
+    "gui_sha256": "b5938a02c36a04f047381ba7a32bdb0e0824398b1af8202c3c088df2a0fbfe83",
+    "daemon_sha256": "eba621428b2f896088650f59838232c55334d4d9a097a9ce4f56936266185711",
+    "wallets_disabled": true
+  },
+  "regression_evidence": {
+    "result": "/home/vincent2-0/vin-cent/checkpoints/step1038-permanent-qt-regressions-_po9rj0k/result.json",
+    "sha256": "a7e731ea0b584709e3fb40a893a77764fa2e8cf896e16b7635cc15ff6f84e230"
+  },
+  "child_evidence": {
+    "result": "/home/vincent2-0/vin-cent/checkpoints/step1032b-account-burn-resume-pzj6h295/result.json",
+    "sha256": "476233310f97f3746c4e2fabcb5592aff8633468e8499b778b5f5aad3c43ebaa"
+  },
+  "fresh_and_funded_executable_results_are_separate": true,
+  "existing_network_constructors_changed": false,
+  "launch_activation": false,
+  "wallets_keys_and_rpc_configs_archived": false
+}

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Encoding=UTF-8
+Name=VIN-CENT Wallet
+Comment=Connect to the VIN-CENT (VIN) P2P Network
+Comment[de]=Verbinde mit dem VIN-CENT peer-to-peer Netzwerk
+Comment[fr]=VIN-CENT, monnaie virtuelle cryptographique pair à pair
+Comment[tr]=VIN-CENT, eşten eşe kriptografik sanal para birimi
+Exec=xcoin-qt %u
+Terminal=false
+Type=Application
+Icon=xcoin
+MimeType=x-scheme-handler/xcoin;
+Categories=Office;Finance;

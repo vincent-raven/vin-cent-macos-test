@@ -1,0 +1,15 @@
+{
+  "tested_implementation_commit": "89233ad9b18bc56f8c8d034c6c0cf988fa711d36",
+  "daemon_sha256": "69adc2b9a1acaaefb8735c98d47098ddb02f11bb269a49b9c8a013f2991b3159",
+  "preserved_daemon": "/home/vincent2-0/vin-cent/checkpoints/step904-committed-economic-daemon-o99k0bw7/bin/xcoind",
+  "fresh_configured_build": true,
+  "wallet_authorization_and_asset_checks": 13,
+  "competing_economic_fork_checks": 8,
+  "total_runtime_checks": 21,
+  "failures": 0,
+  "private_regtest_only": true,
+  "production_activation_claimed": false,
+  "original_daemon_replaced": false,
+  "runtime_tests_rerun_during_preservation": 0,
+  "evidence_archive": "/home/vincent2-0/vin-cent/checkpoints/step904-committed-economic-daemon-o99k0bw7"
+}

@@ -1,0 +1,61 @@
+Expectations for DNS Seed operators
+====================================
+
+**X Coin currently ships with no public DNS seeds** (`vSeeds.clear()`).
+This imported policy is historical. Private mesh join path is
+`addnode=` / `seednode=` on port **38443**. Do not add public seeds
+while the repository is private. See [docs/LAUNCH.md](../docs/LAUNCH.md).
+
+---
+
+X Coin attempts to minimize the level of trust in DNS seeds,
+but DNS seeds still pose a small amount of risk for the network.
+As such, DNS seeds must be run by entities which have some minimum
+level of trust within the operator set.
+
+Other implementations of Raven software may also use the same
+seeds and may be more exposed. In light of this exposure, this
+document establishes some basic expectations for operating dnsseeds.
+
+0. A DNS seed operating organization or person is expected to follow good
+host security practices, maintain control of applicable infrastructure,
+and not sell or transfer control of the DNS seed. Any hosting services
+contracted by the operator are equally expected to uphold these expectations.
+
+1. The DNS seed results must consist exclusively of fairly selected and
+functioning Raven nodes from the public network to the best of the
+operator's understanding and capability.
+
+2. For the avoidance of doubt, the results may be randomized but must not
+single-out any group of hosts to receive different results unless due to an
+urgent technical necessity and disclosed.
+
+3. The results may not be served with a DNS TTL of less than one minute.
+
+4. Any logging of DNS queries should be only that which is necessary
+for the operation of the service or urgent health of the Raven
+network and must not be retained longer than necessary nor disclosed
+to any third party.
+
+5. Information gathered as a result of the operators node-spidering
+(not from DNS queries) may be freely published or retained, but only
+if this data was not made more complete by biasing node connectivity
+(a violation of expectation (1)).
+
+6. Operators are encouraged, but not required, to publicly document the
+details of their operating practices.
+
+7. A reachable email contact address must be published for inquiries
+related to the DNS seed operation.
+
+If these expectations cannot be satisfied the operator should
+discontinue providing services and contact the active Raven
+Core development team by sending an email to:
+[feedback@github.com/NiftyRaven/x-coin](mailto:feedback@github.com/NiftyRaven/x-coin).
+
+Behavior outside of these expectations may be reasonable in some
+situations but should be discussed in public in advance.
+
+See also
+----------
+- This private chain does not ship public DNS seeds. Use `addnode` / `seednode`.

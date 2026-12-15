@@ -1,0 +1,19 @@
+{
+  "source_commit_before_policy": "d56849b8468873d1a3ef0341c5b1fbe5d3f985f7",
+  "policy_checks": 14,
+  "funded_peer_relay_checks": 6,
+  "failures": 0,
+  "policy_source_sha256": "b6daaad73168b649cbc740a248640d87686021c6e6c714fc0f563066b8e3e1c7",
+  "policy_fixture_sha256": "40bda016168436880e41ee0ed2d6dc08802a1aff32ae6105fb092aa2a543dec7",
+  "tested_daemon_sha256": "5ceee0aca30b4762761cfe790ab81955c064c021788fe9fd346a5b8a35132862",
+  "carrier_transaction": "6aebee64767c05fc73edc433c7016e7abc869da288a3da33baf75d3789a4c13d",
+  "unchanged_chain_height": 120,
+  "unchanged_chain_tip": "bc2c562e3a557e2b3e11dd631a748cf730be3b78cc89a6ad522ca8c51a5fa762",
+  "default_carrier_policy": true,
+  "general_carrier_limit_bytes": 83,
+  "authority_authentication": "separate block-admission validation",
+  "economic_update_activated": false,
+  "isolated_receiver_restart_verified": true,
+  "runtime_tests_rerun_during_preservation": 0,
+  "evidence_archive": "/home/vincent2-0/vin-cent/checkpoints/step891-economic-relay-elx035jd"
+}

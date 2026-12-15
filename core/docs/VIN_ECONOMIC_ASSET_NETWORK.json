@@ -1,0 +1,37 @@
+{
+  "source_commit_before_fixes": "497c9fe8af6c723aff46dcef850ff9e27eba8250",
+  "parent_asset_checks": 6,
+  "wallet_rpc_checks": 13,
+  "failures": 0,
+  "mempool_source_sha256": "412d76c95654c840bb1c0b136771c80c95f9223cb07854da545c2d9f9ee8cb02",
+  "asset_rpc_source_sha256": "253119d61d56483a210627c9d8730573b7995f0edf0cd38d833296c85d846a6e",
+  "tested_daemon_sha256": "eab6c7f797f1b5a888c0867a77287a9f3494fb3481ba8b1ebb459a1ecf4284c5",
+  "parent_root": "VINBURNTEST",
+  "parent_claim_txid": "43cd4f6e604eb34f6e39a6c64a2af58efc8e5c46f900335d1559c76a00e739fb",
+  "asset_transactions": [
+    {
+      "kind": "subasset",
+      "txid": "910e19b0b607b6d02b019dd16743ddf2629f2874cb2ac4cfa529f72e065293bf",
+      "burn_atoms": 8000000000
+    },
+    {
+      "kind": "unique-pair",
+      "txid": "6221101a680b68b2baf44a0037b1cef995fdee525fed965711886b7b524e8364",
+      "burn_atoms": 1000000000
+    },
+    {
+      "kind": "reissuance",
+      "txid": "c26828bbc654a541d88c4b48a883f5eec9b1001c70313ea09413619369bc4d67",
+      "burn_atoms": 7000000000
+    }
+  ],
+  "accepted_height": 138,
+  "accepted_tip": "5d755362669f7811ecaa57b997ae101d8a833980190034898a7508805f9127de",
+  "default_x_session_gate_verified": true,
+  "missing_owner_token_rejected": true,
+  "ordinary_root_creation_rejected": true,
+  "mismatched_dummy_input_rejected": true,
+  "receiver_cold_restart_verified": true,
+  "runtime_tests_rerun_during_preservation": 0,
+  "evidence_archive": "/home/vincent2-0/vin-cent/checkpoints/step897-asset-rpc-mempool-u2q7twlv"
+}

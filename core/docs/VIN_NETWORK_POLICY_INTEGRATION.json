@@ -1,0 +1,18 @@
+{
+  "tested_implementation_commit": "c351af8fbe2adf0fb7fe3217a156ef7f619ed879",
+  "checks": 15,
+  "failures": 0,
+  "enabled_shared_profile": true,
+  "block_assembly_and_receiver_acceptance": true,
+  "wallet_asset_transactions_confirmed": true,
+  "fixture_profile_changes_are_test_setup": true,
+  "wallet_and_economic_configuration": "existing regtest arguments",
+  "two_daemon_peer_tested": false,
+  "launch_network_activated": false,
+  "production_implementation_changed": false,
+  "fixture_sha256": "092502affacdf68d17ef2ec0d61c06e85e2f5be239155f67d9b1c83f6b90eabd",
+  "test_log_sha256": "9a8e5ed12f85d1d5a6165b2ab6af1aeeedf18e2c0c0a0e5a3c550ba6e06c265c",
+  "evidence_archive": "/home/vincent2-0/vin-cent/checkpoints/step925a-enabled-profile-27ujlm_l",
+  "original_build_driver_copy_present": false,
+  "successful_runtime_driver_preserved": true
+}

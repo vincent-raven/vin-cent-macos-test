@@ -1,0 +1,26 @@
+{
+  "tested_baseline_commit": "31cf38727ac00405fa9fb505ed48d434cdc65d7d",
+  "implementation_sha256": {
+    "src/chainparams.cpp": "3d8234eb85c78b0ac59f54b34a10ce35f20e6d6f462f0ec4370de755f380354b",
+    "src/chainparamsbase.cpp": "2dc2a0184f4d71c8003c9e29718dfa53f34dcbcf5b00d6d4a321f0cb48a00e41",
+    "src/chainparamsbase.h": "14521f93d5bcd745e5bd11bdf850707628067efed32efd2b4ef8c0c9d51f93a9",
+    "src/primitives/block.cpp": "ad6cd82668eaff3e884f126ed66be8c33c55538038276a76ee500cbb820155d4"
+  },
+  "network": "vindev",
+  "selector": "-vindev",
+  "public_key_address_version": 70,
+  "genesis_hash": "b14b1075e1bdfdfa868cb2501afaf5664bc4dad9ae2aa9e5fc4f26df3a91bd5e",
+  "genesis_merkle": "ebbc35d8a752c5ea58f113a4e878e6c708aa5c62ecd6995864ff44055c44891e",
+  "selector_checks": 10,
+  "identity_checks": 15,
+  "fresh_network_checks": 8,
+  "failures": 0,
+  "cross_network_magic_rejection_verified": true,
+  "cold_restart_verified": true,
+  "shared_authority_configured": false,
+  "blocks_produced": 0,
+  "preserved_daemon": "/home/vincent2-0/vin-cent/checkpoints/step956-vindev-identity-aanw6n9r/bin/xcoind-vindev-identity",
+  "daemon_sha256": "c7a8f98c6c4b1e75e0b1082123c81c714db544f7615d929985889d8ecb9ff6cb",
+  "evidence_archive": "/home/vincent2-0/vin-cent/checkpoints/step956-vindev-identity-aanw6n9r",
+  "launch_network_activated": false
+}
