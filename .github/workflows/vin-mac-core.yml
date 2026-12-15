@@ -1,0 +1,38 @@
+name: VIN-CENT private Mac core test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    name: Install and test on ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: macos-15-intel, arch: x86_64}
+          - {runner: macos-15, arch: arm64}
+    steps:
+      - name: Get test recipe
+        uses: actions/checkout@v4
+        with:
+          path: recipe
+          persist-credentials: false
+      - name: Get pinned core
+        uses: actions/checkout@v4
+        with:
+          ref: 410dbc4a34409cc214bea5f6d6629fd1cbc04d6c
+          path: core
+          persist-credentials: false
+      - name: Build, install and test the core package
+        shell: bash
+        run: bash recipe/mac-test/build.sh "$PWD/core" "${{ matrix.arch }}"
+      - name: Save passed test package and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: VIN-CENT-regtest-core-${{ matrix.arch }}
+          path: mac-test-results/*
+          if-no-files-found: error
+          retention-days: 7
