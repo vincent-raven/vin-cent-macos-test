@@ -1,0 +1,124 @@
+name: VIN-CENT token and transaction tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['core/**', '.github/workflows/vin-token-transactions.yml']
+  pull_request:
+    paths: ['core/**', '.github/workflows/vin-token-transactions.yml']
+permissions:
+  contents: read
+jobs:
+  tokens-and-transactions:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential automake autoconf libtool pkg-config bsdmainutils libssl-dev libevent-dev libdb++-dev libboost-system-dev libboost-filesystem-dev libboost-chrono-dev libboost-thread-dev libboost-program-options-dev libboost-test-dev
+      - name: Build the core libraries and daemon
+        working-directory: core
+        run: |
+          ./autogen.sh
+          ./configure --without-gui --disable-bench --disable-tests --without-miniupnpc --disable-zmq --with-incompatible-bdb CXXFLAGS="-O0 -g0 -ffunction-sections -fdata-sections" CFLAGS="-O1 -g0"
+          make -C src -j2 xcoind
+      - name: Check token issuance, ownership, reissue and transaction admission
+        working-directory: core/src
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=test python3 - <<'PYTEST'
+          from pathlib import Path
+          import os
+          import subprocess
+          import tempfile
+          from vin_qp_regtest_run import build_settings
+
+          compiler, flags, libraries, _ = build_settings(Path.cwd().parent)
+          suites = ["vin_asset_root", "vin_economic_asset_rpc", "vin_economic_wallet_owner",
+                    "vin_economic_wallet_reissue", "vin_economic_burn_admission"]
+          for suite in suites:
+              print(f"::group::{suite}", flush=True)
+              with tempfile.TemporaryDirectory() as work:
+                  runtime = Path(work)
+                  sources = [f"test/{suite}_standalone.cpp"]
+                  args = []
+                  if suite != "vin_asset_root":
+                      sources.extend(["test/test_raven.cpp", "wallet/test/wallet_test_fixture.cpp"])
+                      args = [work, "corrected"]
+                  env = os.environ.copy()
+                  for var, name in [("HOME", "home"), ("TMPDIR", "tmp")]:
+                      (runtime / name).mkdir()
+                      env[var] = str(runtime / name)
+                  binary = runtime / suite
+                  subprocess.run([compiler, *flags, "-pthread", *sources, *libraries,
+                                  "-o", str(binary)], check=True)
+                  subprocess.run([binary, *args], cwd=runtime, env=env, timeout=180, check=True)
+              print("::endgroup::", flush=True)
+          PYTEST
+      - name: Confirm payments, transfers and supply across two wallets
+        working-directory: core
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=test/functional python3 - <<'PYTEST'
+          from test_framework.test_framework import RavenTestFramework
+          from test_framework.util import assert_equal, assert_raises_rpc_error
+
+
+          class TokenTransfers(RavenTestFramework):
+              def set_test_params(self):
+                  self.setup_clean_chain = True
+                  self.num_nodes = 2
+                  self.extra_args = [
+                      ["-regtest", "-conf=xcoin.conf", "-assetindex=1", "-dnsseed=0",
+                       "-connect=0", "-bind=127.0.0.1"] for _ in range(self.num_nodes)
+                  ]
+
+              def run_test(self):
+                  sender, receiver = self.nodes
+                  send_address = sender.getnewaddress()
+                  receive_address = receiver.getnewaddress()
+                  # Private regtest uses the framework's mock identity for the parent name.
+                  root = sender.linkxaccount("testnode0", send_address)["asset"]
+                  name = root + "/TICKET"
+                  sender.generate(432)
+                  self.sync_all()
+
+                  def confirm():
+                      sender.generate(1)
+                      self.sync_all()
+
+                  def balances(sent_wallet, received_wallet, supply):
+                      assert_equal(sender.listmyassets(name).get(name, 0), sent_wallet)
+                      assert_equal(receiver.listmyassets(name).get(name, 0), received_wallet)
+                      for node in self.nodes:
+                          assert_equal(node.getassetdata(name)["amount"], supply)
+                          assert_equal(sum(node.listaddressesbyasset(name).values()), supply)
+
+                  payment = sender.sendtoaddress(receive_address, 12)
+                  confirm()
+                  assert_equal(receiver.getreceivedbyaddress(receive_address, 1), 12)
+                  assert_equal(receiver.gettransaction(payment)["amount"], 12)
+                  assert_equal(receiver.gettransaction(payment)["confirmations"], 1)
+                  sender.issue(name, 1000, send_address)
+                  confirm()
+                  balances(1000, 0, 1000)
+                  sender.transfer(name, 200, receive_address)
+                  confirm()
+                  balances(800, 200, 1000)
+                  assert_raises_rpc_error(None, "Wallet doesn't have asset: " + name + "!",
+                                          receiver.reissue, name, 50, receive_address)
+                  sender.reissue(name, 50, send_address, "", False)
+                  confirm()
+                  balances(850, 200, 1050)
+                  assert_equal(receiver.getassetdata(name)["reissuable"], 0)
+                  assert_raises_rpc_error(None, "reissuable is set to false",
+                                          sender.reissue, name, 1, send_address)
+                  confirm()
+                  balances(850, 200, 1050)
+                  self.log.info("PASS: transfer conserved 1,000 tokens; authorized reissue added 50; locked supply stayed 1,050.")
+
+
+          TokenTransfers().main()
+          PYTEST
