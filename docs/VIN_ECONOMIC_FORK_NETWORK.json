@@ -1,0 +1,21 @@
+{
+  "tested_source_commit": "eff9164afcfdd5ab9b8e2bf09d3ff03c2e020fc1",
+  "checks": 8,
+  "failures": 0,
+  "tested_daemon_sha256": "044e4e7af2d3ffe233618a82fbdc0aaa299380510eba1c823998697525a02109",
+  "original_height": 138,
+  "original_tip": "5d755362669f7811ecaa57b997ae101d8a833980190034898a7508805f9127de",
+  "fork_height": 142,
+  "fork_tip": "c067147210f55a9f4f4610acc82b8c4467e2deae9413eecd05f5be5e3f8d7edf",
+  "common_parent": "bc2c562e3a557e2b3e11dd631a748cf730be3b78cc89a6ad522ca8c51a5fa762",
+  "excluded_economic_update": "bff32cf61de632e63b7f721f048618827de3539e5413dbae689cdaf81ad4df41",
+  "alternative_branch_subsidy_vin": 5000,
+  "fork_payment_txid": "eb5b5505e84bffcaaaa6bdfc0b8a67377aa5cce68035799197488d006446a102",
+  "original_output_probes": 10,
+  "peer_reorganization_verified": true,
+  "original_branch_restoration_verified": true,
+  "longer_fork_reconsideration_verified": true,
+  "public_policy_receiver_cold_restart_verified": true,
+  "runtime_tests_rerun_during_preservation": 0,
+  "evidence_archive": "/home/vincent2-0/vin-cent/checkpoints/step901-economic-fork-2tgia_7e"
+}

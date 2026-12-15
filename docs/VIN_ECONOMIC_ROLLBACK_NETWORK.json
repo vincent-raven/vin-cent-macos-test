@@ -1,0 +1,18 @@
+{
+  "source_commit_before_fix": "8b77aba071c1aaa92b010c6b57f7b858f6723b88",
+  "expiry_checks": 5,
+  "rollback_and_restart_checks": 8,
+  "failures": 0,
+  "source_sha256": "8c79df3cd0ade4709529d03bb4248c3af7caeac0dedcbcf7af788ee5da216748",
+  "tested_daemon_sha256": "044e4e7af2d3ffe233618a82fbdc0aaa299380510eba1c823998697525a02109",
+  "original_height": 138,
+  "original_tip": "5d755362669f7811ecaa57b997ae101d8a833980190034898a7508805f9127de",
+  "economic_inclusion_height": 121,
+  "rollback_height": 120,
+  "confirmed_outputs_checked": 10,
+  "original_rollback_assertions_retained": true,
+  "explicit_transfer_expiry_preserved": true,
+  "competing_fork_tested": false,
+  "runtime_tests_rerun_during_preservation": 0,
+  "evidence_archive": "/home/vincent2-0/vin-cent/checkpoints/step899-expiry-rollback-9tvkmorc"
+}

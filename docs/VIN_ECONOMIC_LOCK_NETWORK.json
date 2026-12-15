@@ -1,0 +1,22 @@
+{
+  "source_commit_before_fix": "2bf416c881a5baa0b1dd4996761e983f876f266f",
+  "checks": 12,
+  "failures": 0,
+  "miner_source_sha256": "f190ac94ea5bba0d09d9df7d43def37ec7e6ede779f552e30b7c1ae9e3defde9",
+  "tested_daemon_sha256": "b03ba1ed25f70feb74a7c549d7bfcf1684230b7d328167022f6fa7a58724ac0f",
+  "preserved_daemon": "/home/vincent2-0/vin-cent/checkpoints/step906-economic-lock-j5jdy_lf/bin/xcoind",
+  "lock_transaction": "674c27be23f9da41b18fcd182232c5f3170ba91c2850f1876b295cc0437f5e20",
+  "lock_inclusion_height": 121,
+  "schedule_effective_height": 128,
+  "excluded_reopening_transaction": "35e95b046c6d654f1c16cf82edcdad6de37c88d5fdedb9a309478a7897a1bb67",
+  "reopening_proposed_height": 144,
+  "confirmed_ordinary_payment": "1fdf01af4cb586688f5e80835be2cc5dce90980c5bcfa98d4357c1d04780daaf",
+  "final_height": 146,
+  "final_tip": "52b333d4aca92f95e032913749ad3237b0d983a0727fde51289aced1d98d162e",
+  "locked_subsidy_vin": 6000,
+  "receiver_rules_changed": false,
+  "private_regtest_only": true,
+  "production_policy_locked": false,
+  "runtime_tests_rerun_during_preservation": 0,
+  "evidence_archive": "/home/vincent2-0/vin-cent/checkpoints/step906-economic-lock-j5jdy_lf"
+}

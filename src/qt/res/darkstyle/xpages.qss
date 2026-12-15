@@ -1,0 +1,60 @@
+QWidget { background: #0b1220; color: #e8eef7; }
+QLabel#xhero { color: #e8eef7; font-size: 40px; font-weight: 800; letter-spacing: 8px; }
+QLabel#xtag { color: #a9bad0; font-size: 13px; }
+QLabel#xsection { color: #e8eef7; font-size: 12px; font-weight: 800; letter-spacing: 3px; margin-top: 8px; }
+QLabel#xcard { background: #121e30; border: 1px solid #26374d; padding: 14px; color: #d5e1ef; font-size: 13px; }
+QLabel#xbalance { background: #121e30; border: 1px solid #e8eef7; padding: 18px; color: #e8eef7; font-size: 22px; font-weight: 700; }
+QLabel#xlotteryok { background: #121e30; border: 1px solid #e8eef7; padding: 16px; color: #e8eef7; font-size: 13px; }
+QLabel#xlotteryno { background: #121e30; border: 1px solid #344963; padding: 16px; color: #a9bad0; font-size: 13px; }
+QLabel#xlinked { background: #121e30; border: 1px solid #e8eef7; padding: 16px; color: #e8eef7; font-size: 13px; }
+QLabel#xunlinked { background: #121e30; border: 1px solid #344963; padding: 16px; color: #a9bad0; font-size: 13px; }
+QLabel#xrelease { background: #121e30; border: 1px solid #e8eef7; padding: 16px; color: #e8eef7; font-size: 13px; }
+QLabel#xhint { color: #8195af; font-size: 13px; }
+QLabel#xversion { color: #a9bad0; font-size: 12px; }
+QLabel#xstatuserr { color: #fca5a5; font-size: 12px; }
+QLabel#xaddr { background: #121e30; border: 1px solid #e8eef7; padding: 18px; font-size: 16px; font-family: monospace; color: #e8eef7; }
+QPushButton#xprimary { background: #e8eef7; color: #0b1220; border: none; padding: 10px 22px; font-weight: 700; font-size: 14px; }
+QPushButton#xprimary:hover { background: #d5e1ef; }
+QPushButton#xprimary:disabled { background: #26374d; color: #8195af; }
+QPushButton#xghost { background: #0b1220; color: #e8eef7; border: 1px solid #47617e; padding: 10px 18px; font-weight: 600; }
+QPushButton#xghost:hover { border-color: #e8eef7; }
+QCheckBox#xcheck { color: #a9bad0; font-size: 13px; spacing: 8px; }
+QCheckBox#xcheck:hover { color: #e8eef7; }
+QCheckBox#xcheck::indicator { width: 16px; height: 16px; border: 1px solid #47617e; background: #0b1220; }
+QCheckBox#xcheck::indicator:checked { background: #e8eef7; border-color: #e8eef7; }
+QLineEdit, QComboBox, QPlainTextEdit, QSpinBox { background: #121e30; color: #e8eef7; border: 1px solid #344963; padding: 10px 12px; min-height: 22px; selection-background-color: #e8eef7; selection-color: #0b1220; }
+QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus { border-color: #e8eef7; }
+QComboBox::drop-down { border: none; width: 22px; background: #121e30; }
+QComboBox QAbstractItemView { background: #0b1220; color: #e8eef7; selection-background-color: #e8eef7; selection-color: #0b1220; border: 1px solid #e8eef7; outline: 0; }
+QComboBox QAbstractItemView::item { min-height: 28px; padding: 6px 12px; }
+QTableWidget { background: #0b1220; color: #e8eef7; gridline-color: #26374d; border: 1px solid #26374d; }
+QTableWidget::item:selected { background: #e8eef7; color: #0b1220; }
+QHeaderView::section { background: #121e30; color: #a9bad0; border: none; padding: 8px; font-weight: 700; }
+QGroupBox { color: #e8eef7; border: 1px solid #26374d; margin-top: 16px; padding: 12px 8px 8px 8px; }
+QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 6px; color: #a9bad0; font-weight: 700; letter-spacing: 1px; }
+
+/* VIN-CENT preview */
+QLabel#xhero { color: #4ed6c5; font-size: 32px; letter-spacing: 2px; }
+QLabel#xsection { color: #a9bad0; letter-spacing: 1px; }
+QLabel#xcard, QLabel#xbalance, QLabel#xaddr,
+QLabel#xlotteryok, QLabel#xlotteryno,
+QLabel#xlinked, QLabel#xunlinked, QLabel#xrelease {
+    border-radius: 10px;
+}
+QLabel#xbalance { border-color: #4ed6c5; }
+QPushButton#xprimary {
+    background: #4ed6c5; color: #0b1220; border-radius: 7px;
+}
+QPushButton#xprimary:hover { background: #76e3d5; }
+QPushButton#xprimary:disabled { background: #26374d; color: #8195af; }
+QPushButton#xghost { border-radius: 7px; }
+QPushButton#xghost:hover { border-color: #4ed6c5; }
+QLineEdit, QComboBox, QPlainTextEdit, QSpinBox { border-radius: 6px; }
+QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {
+    border-color: #4ed6c5;
+}
+QTreeView, QTableView {
+    background: #121e30; alternate-background-color: #17283c;
+    color: #e8eef7; border: 1px solid #26374d;
+    selection-background-color: #234b52; selection-color: #ffffff;
+}

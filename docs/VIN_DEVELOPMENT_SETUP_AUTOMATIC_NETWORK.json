@@ -1,0 +1,48 @@
+{
+  "verified_repository_commit": "b31c86cf55f54f34f88704f4297eabe919118d07",
+  "network": "vindev",
+  "genesis": "b14b1075e1bdfdfa868cb2501afaf5664bc4dad9ae2aa9e5fc4f26df3a91bd5e",
+  "checks": 9,
+  "failures": 0,
+  "one_command_setup_automatic_verified": true,
+  "daemon": "/home/vincent2-0/vin-cent/checkpoints/step985-one-command-vindev-setup-_bmvq8dq/setup-run/profile/bin/xcoind-vindev-profile",
+  "daemon_sha256": "4851626232fa259ae1a78e21a021806a3a90e052fc3057a191d903d764700d0e",
+  "first_height": 112,
+  "cold_restart_height": 118,
+  "final_height": 122,
+  "final_tip": "90d492107398f80c48756795e5ec581bf7b8676aae92ea7ae5e0cfc7b030ff94",
+  "automatic_blocks": 18,
+  "confirmed_participation_renewals": 5,
+  "publication_fee_cap_atoms": 1000000,
+  "producer_cold_restart": true,
+  "isolated_receiver_cold_restart": true,
+  "renewal_disabled_stop": true,
+  "time_too_new_observed": false,
+  "automatic_block_fee_accounting_verified": true,
+  "committed_constructor_default_disabled": true,
+  "launch_network_activated": false,
+  "network_checkpoint": "/home/vincent2-0/vin-cent/checkpoints/step990-setup-automatic-hvk4w225",
+  "evidence_references": {
+    "automatic-network": {
+      "path": "/home/vincent2-0/vin-cent/checkpoints/step990-setup-automatic-hvk4w225/result.json",
+      "sha256": "4b5b8a2555a52aa7f40578269bfdd7b8ea3b786f74c7a67d598af9474ede62bd"
+    },
+    "setup": {
+      "path": "/home/vincent2-0/vin-cent/checkpoints/step985-one-command-vindev-setup-_bmvq8dq/setup-run/setup-result.json",
+      "sha256": "d2d3baa37f5a40afae8c81830aafd19492e671364397d718153b6f06e8cc94e7"
+    },
+    "bootstrap": {
+      "path": "/home/vincent2-0/vin-cent/checkpoints/step985-one-command-vindev-setup-_bmvq8dq/setup-run/bootstrap/bootstrap-result.json",
+      "sha256": "87709186dcd7d652ad85a3f7cefa249e345b09fc9db478865a6c6292e5c49e9c"
+    },
+    "profile": {
+      "path": "/home/vincent2-0/vin-cent/checkpoints/step985-one-command-vindev-setup-_bmvq8dq/setup-run/profile/result.json",
+      "sha256": "7a91e8e5585b5dab0ad78f934a395621f2e8ae613a295dc6c42a560afd3954cb"
+    },
+    "accepted-blocks": {
+      "path": "/home/vincent2-0/vin-cent/checkpoints/step990-setup-automatic-hvk4w225/accepted-blocks.json",
+      "sha256": "a84ff69401a088ffdda80d79804fec98a038c5985bc7faa89ae603b1eca9606e"
+    }
+  },
+  "wallets_keys_and_rpc_configs_archived": false
+}

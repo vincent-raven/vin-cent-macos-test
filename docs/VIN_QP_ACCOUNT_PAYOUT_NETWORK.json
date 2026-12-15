@@ -1,0 +1,49 @@
+{
+  "milestone": "two-node account-bound QP payout activation",
+  "source_commit": "b05b776471ac98495760bc65183ff12970752199",
+  "evidence_step": "860B",
+  "checks": 8,
+  "failures": 0,
+  "runtime_regressions_rerun": 0,
+  "scope": "explicit opt-in regtest",
+  "evidence_sha256": {
+    "driver.py": "be9bc62d4584dfdef017f68f06a82d287691521be090cc6403df3f7761d45f28",
+    "exporter.cpp": "35516f982edb24566eaed2998145d829fdd070d07404c1b44e64c9a70c2df350",
+    "result.json": "652afe9936af3d2be095cac0debea39b95f7444abae3e7d7ffa9a0c0ef6e55d3",
+    "runtime-result.json": "b9d42362412d190a01dada30e99c6e83321a87f1b307b375df5b6ebe4ef08f93"
+  },
+  "observed_runtime": {
+    "bootstrap_height": 104,
+    "payout_activation": 105,
+    "first_height": 116,
+    "first_tip": "e0b4ee9fb22e7ef1392ddc41ce2596d2fa656d4103022d3016488d86a944e73f",
+    "accepted_height": 120,
+    "accepted_tip": "bc2c562e3a557e2b3e11dd631a748cf730be3b78cc89a6ad522ca8c51a5fa762",
+    "confirmed_publications": [
+      "12b0165741f7a50c5fdd169fe068130dae45f6e6a66767a85ec7bab8853d657c",
+      "892a1e0038ef4abb942001a80ccd56c5cf380e96eb47f54a80d6d5ea41ad0d3f",
+      "dea186c5d60c75ff07989de51cd7d90b3966fb5c9477fdcb5f88c8612e956a9e",
+      "e80a249ee0408865e2a04462dda216aacb3796d4bd1cba9c928e697957bd039c"
+    ],
+    "verified_payout_heights": [
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116
+    ],
+    "legacy_activity_on_daemons": false
+  },
+  "limitations": [
+    "Generated fixture authorities and private regtest nodes",
+    "Does not establish production-network activation",
+    "Does not implement the meCo qualification sender"
+  ]
+}

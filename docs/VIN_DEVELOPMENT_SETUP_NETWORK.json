@@ -1,0 +1,39 @@
+{
+  "verified_repository_commit": "72ca5af0ac645e020b93ca4dc7b1651883d5a4c2",
+  "network": "vindev",
+  "genesis": "b14b1075e1bdfdfa868cb2501afaf5664bc4dad9ae2aa9e5fc4f26df3a91bd5e",
+  "accepted_tip": "18156c9088da9e6ab1d9130a40d67dd56e77c39977478c30cc79fab9971a4916",
+  "accepted_bootstrap_blocks": 104,
+  "checks": 8,
+  "failures": 0,
+  "one_command_setup_verified": true,
+  "daemon": "/home/vincent2-0/vin-cent/checkpoints/step985-one-command-vindev-setup-_bmvq8dq/setup-run/profile/bin/xcoind-vindev-profile",
+  "daemon_sha256": "4851626232fa259ae1a78e21a021806a3a90e052fc3057a191d903d764700d0e",
+  "daemon_peer_tested": true,
+  "wallets_disabled": true,
+  "wrong_payout_rejection": "bad-vin-qp-payout",
+  "cold_receiver_recovery": true,
+  "automatic_production_tested_in_this_run": false,
+  "committed_constructor_default_disabled": true,
+  "launch_network_activated": false,
+  "network_checkpoint": "/home/vincent2-0/vin-cent/checkpoints/step988-setup-tool-network-00fqzrmp",
+  "evidence_references": {
+    "network": {
+      "path": "/home/vincent2-0/vin-cent/checkpoints/step988-setup-tool-network-00fqzrmp/result.json",
+      "sha256": "22dedf6f80eba8fcecb9052aeb4eda4deba74b3b6db5f00dc03ff842787cd1f1"
+    },
+    "setup": {
+      "path": "/home/vincent2-0/vin-cent/checkpoints/step985-one-command-vindev-setup-_bmvq8dq/setup-run/setup-result.json",
+      "sha256": "d2d3baa37f5a40afae8c81830aafd19492e671364397d718153b6f06e8cc94e7"
+    },
+    "bootstrap": {
+      "path": "/home/vincent2-0/vin-cent/checkpoints/step985-one-command-vindev-setup-_bmvq8dq/setup-run/bootstrap/bootstrap-result.json",
+      "sha256": "87709186dcd7d652ad85a3f7cefa249e345b09fc9db478865a6c6292e5c49e9c"
+    },
+    "profile": {
+      "path": "/home/vincent2-0/vin-cent/checkpoints/step985-one-command-vindev-setup-_bmvq8dq/setup-run/profile/result.json",
+      "sha256": "7a91e8e5585b5dab0ad78f934a395621f2e8ae613a295dc6c42a560afd3954cb"
+    }
+  },
+  "wallets_keys_and_rpc_configs_archived": false
+}

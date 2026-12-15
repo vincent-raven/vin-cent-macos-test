@@ -1,0 +1,22 @@
+{
+  "tested_implementation_commit": "4b6f9b7ab6414d6fbc894ac986839e3c360bf654",
+  "checks": 8,
+  "failures": 0,
+  "initial_height": 138,
+  "first_height": 146,
+  "restarted_height": 152,
+  "final_height": 155,
+  "final_tip": "a68b128a7648120d1ed4c7f5ae75dec55552dd27eb642f8312101950f414e4aa",
+  "confirmed_renewal_count": 2,
+  "local_consensus_arguments_cleared": true,
+  "receiver_wallet_disabled": true,
+  "producer_and_receiver_cold_restarts_verified": true,
+  "renewal_disabled_stopping_verified": true,
+  "private_fixed_regtest_constructor": true,
+  "private_constructor_sha256": "7d3427bfb1362efe57cafb926fa1b32fb3f043351edbae85127d73c95e98c8c4",
+  "private_constructor_committed": false,
+  "test_daemon_sha256": "68db1e1a73acf0e5cf7caf697d930e2654af159acff63c95d6500412d384b3ab",
+  "preserved_test_daemon": "/home/vincent2-0/vin-cent/checkpoints/step947-shared-profile-network-r6ur6yu7/bin/xcoind-shared-profile-test",
+  "evidence_archive": "/home/vincent2-0/vin-cent/checkpoints/step947-shared-profile-network-r6ur6yu7",
+  "launch_network_activated": false
+}

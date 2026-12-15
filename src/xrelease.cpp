@@ -1,0 +1,332 @@
+// Copyright (c) 2026 The X Coin developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or http://www.opensource.org/licenses/mit-license.php.
+
+#include "xrelease.h"
+
+#include "clientversion.h"
+#include "sync.h"
+#include "tinyformat.h"
+#include "util.h"
+
+#include <univalue.h>
+
+#include <cctype>
+#include <cstdlib>
+
+namespace xrelease {
+
+static CCriticalSection cs_xrelease;
+static Release g_cachedNewer;
+static bool g_hasCachedNewer = false;
+static bool g_fetchOk = false;
+static std::string g_fetchErr = "not checked";
+
+static std::string TrimCopy(const std::string& in)
+{
+    size_t a = 0;
+    while (a < in.size() && std::isspace(static_cast<unsigned char>(in[a])))
+        a++;
+    size_t b = in.size();
+    while (b > a && std::isspace(static_cast<unsigned char>(in[b - 1])))
+        b--;
+    return in.substr(a, b - a);
+}
+
+static std::string StripLeadingV(const std::string& in)
+{
+    std::string s = TrimCopy(in);
+    if (!s.empty() && (s[0] == 'v' || s[0] == 'V'))
+        s = s.substr(1);
+    return s;
+}
+
+int RunningVersion()
+{
+    return CLIENT_VERSION;
+}
+
+std::string RunningVersionString()
+{
+    if (CLIENT_VERSION_BUILD == 0)
+        return strprintf("%d.%d.%d", CLIENT_VERSION_MAJOR, CLIENT_VERSION_MINOR, CLIENT_VERSION_REVISION);
+    return strprintf("%d.%d.%d.%d", CLIENT_VERSION_MAJOR, CLIENT_VERSION_MINOR,
+                     CLIENT_VERSION_REVISION, CLIENT_VERSION_BUILD);
+}
+
+std::string RunningTag()
+{
+    return "v" + RunningVersionString();
+}
+
+bool ParseVersion(const std::string& tagOrVersion, int& out)
+{
+    out = 0;
+    const std::string s = StripLeadingV(tagOrVersion);
+    if (s.empty())
+        return false;
+    int parts[4] = {0, 0, 0, 0};
+    int n = 0;
+    std::string cur;
+    auto flush = [&]() -> bool {
+        if (cur.empty())
+            return n > 0;
+        for (char d : cur) {
+            if (d < '0' || d > '9')
+                return false;
+        }
+        if (n >= 4)
+            return false;
+        const long v = std::strtol(cur.c_str(), nullptr, 10);
+        if (v < 0 || v > 99)
+            return false;
+        parts[n++] = (int)v;
+        cur.clear();
+        return true;
+    };
+    for (size_t i = 0; i <= s.size(); ++i) {
+        const bool end = (i == s.size());
+        const char c = end ? '\0' : s[i];
+        if (end || c == '.' || c == '-' || c == '+') {
+            if (!flush())
+                return false;
+            if (end || c == '-' || c == '+')
+                break;
+            continue;
+        }
+        cur.push_back(c);
+    }
+    if (n < 2)
+        return false;
+    out = 1000000 * parts[0] + 10000 * parts[1] + 100 * parts[2] + parts[3];
+    return true;
+}
+
+static bool ParseOne(const UniValue& obj, Release& out)
+{
+    out = Release();
+    if (!obj.isObject())
+        return false;
+    if (obj.exists("draft"))
+        out.draft = obj["draft"].isTrue() || (obj["draft"].isBool() && obj["draft"].get_bool());
+    if (obj.exists("prerelease"))
+        out.prerelease = obj["prerelease"].isTrue() || (obj["prerelease"].isBool() && obj["prerelease"].get_bool());
+    if (obj.exists("tag_name"))
+        out.tag = TrimCopy(obj["tag_name"].getValStr());
+    else if (obj.exists("tag"))
+        out.tag = TrimCopy(obj["tag"].getValStr());
+    if (out.tag.empty())
+        return false;
+    if (obj.exists("name"))
+        out.name = obj["name"].getValStr();
+    if (obj.exists("body"))
+        out.body = obj["body"].getValStr();
+    else if (obj.exists("notes"))
+        out.body = obj["notes"].getValStr();
+    if (obj.exists("html_url"))
+        out.htmlUrl = obj["html_url"].getValStr();
+    else if (obj.exists("url"))
+        out.htmlUrl = obj["url"].getValStr();
+    if (!ParseVersion(out.tag, out.version))
+        return false;
+    return true;
+}
+
+bool ParseReleaseFeed(const std::string& json, std::vector<Release>& out, std::string& err)
+{
+    out.clear();
+    UniValue u;
+    if (!u.read(json)) {
+        err = "release feed is not valid JSON";
+        return false;
+    }
+    UniValue arr(UniValue::VARR);
+    if (u.isArray()) {
+        arr = u;
+    } else if (u.isObject() && u.exists("releases") && u["releases"].isArray()) {
+        arr = u["releases"];
+    } else if (u.isObject() && (u.exists("tag_name") || u.exists("tag"))) {
+        arr.push_back(u);
+    } else if (u.isObject() && u.exists("message")) {
+        err = u["message"].getValStr();
+        if (err.empty())
+            err = "release feed error";
+        return false;
+    } else {
+        err = "release feed must be a GitHub releases array or {releases:[...]}";
+        return false;
+    }
+    for (size_t i = 0; i < arr.size(); ++i) {
+        Release r;
+        if (ParseOne(arr[i], r))
+            out.push_back(r);
+    }
+    if (out.empty()) {
+        err = "no parseable releases in feed";
+        return false;
+    }
+    err.clear();
+    return true;
+}
+
+static bool IsSameEdition(const Release& r);
+
+bool LatestNewer(const std::vector<Release>& all, Release& out, int running)
+{
+    bool found = false;
+    out = Release();
+    for (const Release& r : all) {
+        if (r.draft || r.prerelease)
+            continue;
+        if (r.version <= running)
+            continue;
+        if (!IsSameEdition(r))
+            continue;
+        if (!found || r.version > out.version) {
+            out = r;
+            found = true;
+        }
+    }
+    return found;
+}
+
+std::string WalletEdition()
+{
+#ifdef XCOIN_LIGHT_WALLET
+    return "light";
+#else
+    return "heavy";
+#endif
+}
+
+static bool IsSameEdition(const Release& r)
+{
+    const bool namedHeavy = r.name.find("Heavy") != std::string::npos;
+    const bool namedLight = r.name.find("Light") != std::string::npos;
+    if (WalletEdition() == "heavy") {
+        if (namedLight && !namedHeavy)
+            return false;
+        return true;
+    }
+    if (namedHeavy && !namedLight)
+        return false;
+    return true;
+}
+
+bool FindByTag(const std::vector<Release>& all, const std::string& tag, Release& out)
+{
+    const std::string want = TrimCopy(tag);
+    for (const Release& r : all) {
+        if (r.tag == want) {
+            out = r;
+            return true;
+        }
+    }
+    return false;
+}
+
+std::string BundledNotes()
+{
+    return "See the VIN-CENT project on meCo for source, downloads and release information.";
+}
+
+std::string BundledName()
+{
+    return "VIN-CENT Wallet " + RunningVersionString() + " (" + WalletEdition() + ")";
+}
+
+std::string BundledHtmlUrl()
+{
+    return "https://dyov.io/software/vin-cent/index.html";
+}
+
+Release BundledRelease()
+{
+    Release r;
+    r.tag = RunningTag();
+    r.name = BundledName();
+    r.body = BundledNotes();
+    r.htmlUrl = BundledHtmlUrl();
+    r.version = RunningVersion();
+    return r;
+}
+
+std::string DefaultFeedUrl()
+{
+    return "";
+}
+
+std::string FeedUrl()
+{
+    const std::string u = TrimCopy(gArgs.GetArg("-xreleaseurl", ""));
+    if (!u.empty())
+        return u;
+    return DefaultFeedUrl();
+}
+
+bool CheckEnabled()
+{
+    return !FeedUrl().empty() && !gArgs.GetBoolArg("-nocheckupdates", false);
+}
+
+void SetCachedNewer(const Release& r)
+{
+    LOCK(cs_xrelease);
+    g_cachedNewer = r;
+    g_hasCachedNewer = true;
+}
+
+bool GetCachedNewer(Release& out)
+{
+    LOCK(cs_xrelease);
+    if (!g_hasCachedNewer)
+        return false;
+    out = g_cachedNewer;
+    return true;
+}
+
+void ClearCachedNewer()
+{
+    LOCK(cs_xrelease);
+    g_cachedNewer = Release();
+    g_hasCachedNewer = false;
+}
+
+void SetFetchStatus(bool ok, const std::string& err)
+{
+    LOCK(cs_xrelease);
+    g_fetchOk = ok;
+    g_fetchErr = err;
+}
+
+bool LastFetchOk()
+{
+    LOCK(cs_xrelease);
+    return g_fetchOk;
+}
+
+std::string LastFetchError()
+{
+    LOCK(cs_xrelease);
+    return g_fetchErr;
+}
+
+bool IsSafeDownloadUrl(const std::string& url)
+{
+    return url == BundledHtmlUrl();
+}
+
+UniValue ToUniValue(const Release& r)
+{
+    UniValue o(UniValue::VOBJ);
+    o.push_back(Pair("tag", r.tag));
+    o.push_back(Pair("name", r.name));
+    o.push_back(Pair("notes", r.body));
+    o.push_back(Pair("url", r.htmlUrl));
+    o.push_back(Pair("version", r.version));
+    o.push_back(Pair("draft", r.draft));
+    o.push_back(Pair("prerelease", r.prerelease));
+    return o;
+}
+
+} // namespace xrelease

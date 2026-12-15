@@ -1,0 +1,28 @@
+{
+  "built_source_commit": "2cf8b018e335839d1a20d06fe16679be2481075f",
+  "daemon_sha256": "b1bcea9575ed47878c79aa6b495a8e93777e8add60f53ff2ae4a37d2ed0ecf4e",
+  "preserved_daemon": "/home/vincent2-0/vin-cent/checkpoints/step969c-committed-vindev-0o5yfyrg/bin/xcoind-committed-vindev",
+  "fresh_objects_and_archives": true,
+  "private_constructor_patch_applied": false,
+  "linked_entry_points": [
+    "vinqpregtest::ConfiguredBurnPolicy",
+    "vinqpregtest::WalletBurnOutput",
+    "vinqpregtest::CheckAssetAdmission",
+    "vinqpregtest::PublishParticipation",
+    "lottery::StopProducer"
+  ],
+  "verified_runtime_checks": 8,
+  "failures": 0,
+  "genesis": "b14b1075e1bdfdfa868cb2501afaf5664bc4dad9ae2aa9e5fc4f26df3a91bd5e",
+  "regtest_genesis": "958f5dea8e16cf8cdc288c1ea6c5b3b213eb6e520a0fe88d1d7ce435de605c54",
+  "cross_network_message_start_rejection": true,
+  "cold_development_restart": true,
+  "blocks_produced": 0,
+  "shared_profile_activated": false,
+  "automatic_operation_tested_with_this_binary": false,
+  "build_checkpoint": "/home/vincent2-0/vin-cent/checkpoints/step969c-committed-vindev-0o5yfyrg",
+  "runtime_checkpoint": "/home/vincent2-0/vin-cent/checkpoints/step969d-committed-vindev-network-sbue2wgv",
+  "build_result_sha256": "6e7309028bcd267fe3bb9cdd9bd7907e91608aaeba60953570b62e58d8f67ff9",
+  "runtime_result_sha256": "94b1f0123d116e1a33522c3cafd7a55815868b5bff464ec963b241b1e0c940b4",
+  "wallet_databases_keys_and_rpc_configs_archived": false
+}
