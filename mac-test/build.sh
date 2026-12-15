@@ -34,7 +34,7 @@ export PATH="$(brew --prefix make)/libexec/gnubin:$(brew --prefix libtool)/libex
 triple="$cpu-apple-darwin$(uname -r | cut -d. -f1)"
 host=$(sh depends/config.sub "$triple")
 echo "=== Build pinned dependencies for $host ==="
-gmake -C depends -j2 BUILD="$host" HOST="$host" NO_QT=1 \
+gmake -C depends -j2 BUILD="$host" HOST="$host" NO_QT=1 darwin_native_packages= \
     OSX_SDK="$SDKROOT" OSX_MIN_VERSION="$minimum"
 
 prefix="$src/depends/$host"
