@@ -1,0 +1,57 @@
+name: VIN-CENT Blocksmith tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['core/**', '.github/workflows/vin-blocksmith.yml']
+  pull_request:
+    paths: ['core/**', '.github/workflows/vin-blocksmith.yml']
+permissions:
+  contents: read
+jobs:
+  blocksmith:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential automake autoconf libtool pkg-config bsdmainutils libssl-dev libevent-dev libdb++-dev libboost-system-dev libboost-filesystem-dev libboost-chrono-dev libboost-thread-dev libboost-program-options-dev libboost-test-dev
+      - name: Build the core libraries and daemon
+        working-directory: core
+        run: |
+          ./autogen.sh
+          ./configure --without-gui --disable-bench --disable-tests --without-miniupnpc --disable-zmq --with-incompatible-bdb CXXFLAGS="-O0 -g0 -ffunction-sections -fdata-sections" CFLAGS="-O1 -g0"
+          make -C src -j2 xcoind
+      - name: Run the five Blocksmith suites
+        working-directory: core/src
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=test python3 - <<'PYTEST'
+          import os, subprocess, tempfile
+          from pathlib import Path
+          from vin_qp_regtest_run import build_settings
+
+          cc, flags, libs, _ = build_settings(Path.cwd().parent)
+          suites = ["vinparticipation_state", "vinblocksmith_integration",
+                    "vinblocksmith_frozen_current", "vinblocksmith_positive_replay", "vin_reward_payout"]
+          for suite in suites:
+              print(f"::group::{suite}", flush=True)
+              with tempfile.TemporaryDirectory() as d:
+                  runtime = Path(d)
+                  binary = runtime / suite
+                  sources = [f"test/{suite}_standalone.cpp"]
+                  args = []
+                  env = os.environ.copy()
+                  if suite == "vin_reward_payout":
+                      sources += ["test/test_raven.cpp", "wallet/test/wallet_test_fixture.cpp"]
+                      for var, name in [("HOME", "home"), ("TMPDIR", "tmp")]:
+                          (runtime / name).mkdir()
+                          env[var] = str(runtime / name)
+                      args = [d, "corrected"]
+                  subprocess.run([cc, *flags, "-pthread", *sources, *libs, "-o", str(binary)], check=True)
+                  subprocess.run([binary, *args], cwd=runtime, env=env, timeout=180, check=True)
+              print("::endgroup::", flush=True)
+          PYTEST
