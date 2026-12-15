@@ -10,6 +10,7 @@ out="$PWD/mac-test-results"
 scratch=$(mktemp -d "${RUNNER_TEMP:?}/vin-macos.XXXXXXXX")
 mkdir -p "$out" "$scratch/build" "$scratch/payload"
 cd "$src"
+git apply "$testdir/darwin-builder.patch"
 case "$arch" in
   x86_64) cpu=x86_64; minimum=10.14 ;;
   arm64) cpu=aarch64; minimum=11.0 ;;
