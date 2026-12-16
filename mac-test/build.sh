@@ -35,6 +35,7 @@ triple="$cpu-apple-darwin$(uname -r | cut -d. -f1)"
 host=$(sh depends/config.sub "$triple")
 echo "=== Build pinned dependencies for $host ==="
 gmake -C depends -j2 BUILD="$host" HOST="$host" NO_QT=1 darwin_native_packages= \
+    darwin_CPPFLAGS=-D_LIBCPP_ENABLE_CXX17_REMOVED_UNARY_BINARY_FUNCTION \
     OSX_SDK="$SDKROOT" OSX_MIN_VERSION="$minimum"
 
 prefix="$src/depends/$host"
