@@ -20,3 +20,15 @@ index 27f550a..726d805 100644
  build_darwin_INSTALL_NAME_TOOL:=$(shell xcrun -f install_name_tool)
  build_darwin_SHA256SUM = shasum -a 256
  build_darwin_DOWNLOAD = curl --location --fail --connect-timeout $(DOWNLOAD_CONNECT_TIMEOUT) --retry $(DOWNLOAD_RETRIES) -o
+--- a/depends/packages/boost.mk
++++ b/depends/packages/boost.mk
+@@ -30,6 +30,9 @@
+ endef
+ 
+ define $(package)_preprocess_cmds
++  grep -Fxq '#if BOOST_WORKAROUND(__EDG_VERSION__, <= 243)' boost/mpl/aux_/integral_wrapper.hpp && \
++  sed 's/^#if BOOST_WORKAROUND(__EDG_VERSION__, <= 243)/#if BOOST_WORKAROUND(__EDG_VERSION__, <= 243) || __cplusplus >= 201103L/' boost/mpl/aux_/integral_wrapper.hpp > boost/mpl/aux_/integral_wrapper.hpp.new && \
++  mv boost/mpl/aux_/integral_wrapper.hpp.new boost/mpl/aux_/integral_wrapper.hpp && \
+   echo "using $($(package)_toolset_$(host_os)) : : $($(package)_cxx) : <cflags>\"$($(package)_cflags)\" <cxxflags>\"$($(package)_cxxflags)\" <compileflags>\"$($(package)_cppflags)\" <linkflags>\"$($(package)_ldflags)\" <archiver>\"$($(package)_ar)\" <striper>\"$(host_STRIP)\"  <ranlib>\"$(host_RANLIB)\" <rc>\"$(host_WINDRES)\" : ;" > user-config.jam
+ endef
+ 

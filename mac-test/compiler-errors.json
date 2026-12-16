@@ -1,0 +1,14 @@
+{
+  "problemMatcher": [
+    {
+      "owner": "vin-mac-compiler",
+      "severity": "error",
+      "pattern": [
+        {
+          "regexp": "^(.+:\\d+:\\d+: (?:fatal )?error: .+)$",
+          "message": 1
+        }
+      ]
+    }
+  ]
+}

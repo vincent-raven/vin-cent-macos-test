@@ -6,6 +6,7 @@ rev=99133fe12df3d2227b037842ec240e15d6e91034
 [[ "$(uname -s)" == Darwin && "$(uname -m)" == "$arch" && "$(id -u)" != 0 ]]
 [[ "$(git -C "$src" rev-parse HEAD)" == "$rev" ]]
 testdir=$(cd "$(dirname "$0")" && pwd)
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then echo "::add-matcher::$testdir/compiler-errors.json"; fi
 out="$PWD/mac-test-results"
 scratch=$(mktemp -d "${RUNNER_TEMP:?}/vin-macos.XXXXXXXX")
 mkdir -p "$out" "$scratch/build" "$scratch/payload"
