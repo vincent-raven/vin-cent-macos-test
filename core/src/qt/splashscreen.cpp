@@ -87,16 +87,7 @@ SplashScreen::SplashScreen(const NetworkStyle* networkStyle)
     setAutoFillBackground(true);
     setStyleSheet("background-color: #000000; color: #ffffff;");
 
-    // Sharp white X mark, left side.
-    const int xPad = 48;
-    const int xSize = 180;
-    QPen xpen(QColor(255, 255, 255));
-    xpen.setWidth(22);
-    xpen.setCapStyle(Qt::FlatCap);
-    xpen.setJoinStyle(Qt::MiterJoin);
-    pixPaint.setPen(xpen);
-    pixPaint.drawLine(xPad, 70, xPad + xSize, 70 + xSize);
-    pixPaint.drawLine(xPad + xSize, 70, xPad, 70 + xSize);
+    networkStyle->getSplashIcon().paint(&pixPaint, QRect(48, 70, 180, 180));
 
     pixPaint.setPen(QColor(255, 255, 255));
     pixPaint.setFont(QFont(font, 33*fontFactor));

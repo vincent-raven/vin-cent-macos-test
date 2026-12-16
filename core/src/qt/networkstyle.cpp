@@ -30,68 +30,10 @@ NetworkStyle::NetworkStyle(const QString &_appName, const int iconColorHueShift,
     appName(_appName),
     titleAddText(qApp->translate("SplashScreen", _titleAddText))
 {
-    // load pixmap
-    QPixmap pixmap(256, 256);
-    pixmap.fill(QColor("#0b1220"));
-    {
-        QPainter painter(&pixmap);
-        painter.setRenderHint(QPainter::TextAntialiasing);
-        painter.setPen(QColor("#4ed6c5"));
-        QFont font = painter.font();
-        font.setPixelSize(176);
-        font.setBold(true);
-        painter.setFont(font);
-        painter.drawText(pixmap.rect(), Qt::AlignCenter,
-                         QStringLiteral("V"));
-    }
+    Q_UNUSED(iconColorHueShift);
+    Q_UNUSED(iconColorSaturationReduction);
+    QPixmap pixmap(QStringLiteral(":/icons/xcoin"));
 
-    // X mark is black/white. Do not hue-shift it toward leftover green/orange.
-    if(false && iconColorHueShift != 0 && iconColorSaturationReduction != 0)
-    {
-        // generate QImage from QPixmap
-        QImage img = pixmap.toImage();
-
-        int h,s,l,a;
-
-        // traverse though lines
-        for(int y=0;y<img.height();y++)
-        {
-            QRgb *scL = reinterpret_cast< QRgb *>( img.scanLine( y ) );
-
-            // loop through pixels
-            for(int x=0;x<img.width();x++)
-            {
-                // preserve alpha because QColor::getHsl doesn't return the alpha value
-                a = qAlpha(scL[x]);
-                QColor col(scL[x]);
-
-                // get hue value
-                col.getHsl(&h,&s,&l);
-
-                // rotate color on RGB color circle
-                // 70° should end up with the typical "testnet" green
-                h+=iconColorHueShift;
-
-                // change saturation value
-                if(s>iconColorSaturationReduction)
-                {
-                    s -= iconColorSaturationReduction;
-                }
-                col.setHsl(h,s,l,a);
-
-                // set the pixel
-                scL[x] = col.rgba();
-            }
-        }
-
-        //convert back to QPixmap
-#if QT_VERSION >= 0x040700
-        pixmap.convertFromImage(img);
-#else
-        pixmap = QPixmap::fromImage(img);
-#endif
-    }
-    
     splashIcon          = QIcon(pixmap.scaled(QSize(310,310),Qt::KeepAspectRatio,Qt::SmoothTransformation));
     appIcon             = QIcon(pixmap);
     trayAndWindowIcon   = QIcon(pixmap.scaled(QSize(256,256)));

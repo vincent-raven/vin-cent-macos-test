@@ -676,9 +676,7 @@ void RavenGUI::createToolBars()
         labelToolbar->setContentsMargins(0,0,0,20);
         labelToolbar->setAlignment(Qt::AlignLeft);
 
-        labelToolbar->setText(IconsOnly
-            ? QStringLiteral("VIN")
-            : QStringLiteral("VIN-CENT"));
+        labelToolbar->setAccessibleName(tr("VIN-CENT Wallet"));
         labelToolbar->setObjectName("vinBrand");
         labelToolbar->setToolTip(tr("VIN-CENT Wallet"));
         labelToolbar->setStyleSheet(
@@ -702,10 +700,7 @@ void RavenGUI::createToolBars()
         navTree->setColumnCount(1);
         navTree->setFocusPolicy(Qt::NoFocus);
         navTree->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        if (IconsOnly)
-            navTree->setMaximumWidth(56);
-        else
-            navTree->setMinimumWidth(200);
+        updateIconsOnlyToolbar(IconsOnly);
 
         QTreeWidgetItem* wallet = new QTreeWidgetItem(navTree, QStringList() << tr("WALLET"));
         wallet->setFlags(wallet->flags() & ~Qt::ItemIsSelectable);
@@ -850,7 +845,7 @@ void RavenGUI::createToolBars()
 void RavenGUI::updateIconsOnlyToolbar(bool IconsOnly)
 {
     if (labelToolbar)
-        labelToolbar->setPixmap(QPixmap::fromImage(QImage(":/icons/xcointext")));
+        labelToolbar->setPixmap(QIcon(QStringLiteral(":/icons/xcoin")).pixmap(IconsOnly ? 32 : 72));
     if (!navTree)
         return;
     if (IconsOnly) {
