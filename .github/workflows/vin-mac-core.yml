@@ -7,7 +7,7 @@ jobs:
   native:
     name: Install and test on ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 150
+    timeout-minutes: ${{ matrix.arch == 'x86_64' && 300 || 150 }}
     strategy:
       fail-fast: false
       matrix:

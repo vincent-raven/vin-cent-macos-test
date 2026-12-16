@@ -44,21 +44,15 @@ gmake -C depends -j2 BUILD="$host" HOST="$host" NO_QT=1 darwin_native_packages= 
 prefix="$src/depends/$host"
 export CONFIG_SITE="$prefix/share/config.site"
 test -s "$CONFIG_SITE" || { echo "STOP - depends did not produce $CONFIG_SITE"; exit 1; }
-# A previous release config named this absolute wrapper even when it was absent.
-if grep -q 'native/bin/ccache' "$CONFIG_SITE" && [[ ! -x "$prefix/native/bin/ccache" ]]; then
-    command -v ccache >/dev/null || brew install ccache
-    mkdir -p "$prefix/native/bin"
-    ln -sfn "$(command -v ccache)" "$prefix/native/bin/ccache"
-fi
 bash ./autogen.sh
 cd "$scratch/build"
 "$src/configure" --build="$host" --host="$host" --prefix="$prefix" \
-    --without-gui --disable-tests --disable-bench
+    --without-gui --disable-tests --disable-bench --disable-ccache
 gmake -C src -j2 xcoind xcoin-cli
 install -m 755 src/xcoind "$scratch/payload/vin-centd"
 install -m 755 src/xcoin-cli "$scratch/payload/vin-cent-cli"
 for exe in "$scratch"/payload/*; do
-    xcrun lipo -verify_arch "$arch" "$exe"
+    xcrun lipo "$exe" -verify_arch "$arch"
     otool -L "$exe"
     # The test package contains only these two programs. Other dylibs must be supplied by macOS.
     otool -L "$exe" | awk 'NR>1 && $1 !~ /^\/(usr\/lib|System\/Library)\// {print "Unbundled dependency:", $0; bad=1} END {exit bad}'
