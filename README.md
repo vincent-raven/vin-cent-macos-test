@@ -1,5 +1,7 @@
 # VIN-CENT
 
+<img src="assets/brand/vin-cent-coin.png" alt="VIN-CENT coin logo" width="144">
+
 VIN-CENT is an open-source blockchain for creating tokens and keeping a shared record of what happens to them. A creator can issue tickets, coupons or rewards, choose how many exist, and decide whether more can be issued. VIN is the chain’s native token.
 
 [Get the member node on meCo](https://dyov.io/vin-cent-setup.html) · [Browse the core source](core/) · [Read the core license](core/COPYING)
