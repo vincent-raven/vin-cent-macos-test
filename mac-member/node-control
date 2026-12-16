@@ -1,0 +1,61 @@
+#!/bin/bash
+set -eu
+umask 077
+bin=$(cd "$(dirname "$0")" && pwd)
+data="$HOME/Library/Application Support/VIN-CENT/Member-Regtest/data"
+agents="$HOME/Library/LaunchAgents"
+label=io.dyov.vin-cent.member-regtest
+plist="$agents/$label.plist"
+domain="gui/$(id -u)"
+job="$domain/$label"
+rpc() { "$bin/vin-cent-cli" -regtest "-datadir=$data" -rpcconnect=127.0.0.1 -rpcport=37861 -rpcclienttimeout=2 "$@"; }
+loaded() { launchctl print "$job" >/dev/null 2>&1; }
+ready() { rpc getblockcount >/dev/null 2>&1; }
+action=${1:-status}
+case "$action" in
+start|stop)
+    mkdir -p "$data"
+    exec /usr/bin/perl -MFcntl=:flock -e '
+        my $path = shift;
+        open my $lock, ">>", $path or die "$path: $!";
+        flock($lock, LOCK_EX) or die "Cannot lock node controls: $!";
+        system { $ARGV[0] } @ARGV;
+        exit($? == -1 || ($? & 127) ? 1 : $? >> 8);
+    ' "$data/control.lock" "$0" "locked-$action" ;;
+esac
+case "$action" in
+status)
+    if loaded && ready; then echo Running
+    elif loaded || [[ -e "$plist" ]]; then echo "Needs attention"
+    else echo Stopped; fi ;;
+locked-start)
+    mkdir -p "$data" "$agents"
+    tmp=$(mktemp "$agents/.$label.XXXXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+    plutil -create xml1 "$tmp"
+    plutil -insert Label -string "$label" "$tmp"
+    plutil -insert RunAtLoad -bool YES "$tmp"
+    plutil -insert ProgramArguments -array "$tmp"
+    args=("$bin/vin-centd" -regtest "-datadir=$data" -daemon=0 -server=1 -rpcbind=127.0.0.1 -rpcport=37861 -listen=0 -connect=0 -dnsseed=0 -listenonion=0 -disablewallet=1)
+    for i in "${!args[@]}"; do plutil -insert "ProgramArguments.$i" -string "${args[$i]}" "$tmp"; done
+    mv -f "$tmp" "$plist"
+    launchctl enable "$job"
+    if ! loaded; then launchctl bootstrap "$domain" "$plist" || loaded; fi
+    launchctl kickstart "$job"
+    for ((i=0;i<45;i++)); do if ready; then echo Running; exit 0; fi; sleep 1; done
+    echo "The node did not answer. Check $data/regtest/debug.log." >&2
+    exit 1 ;;
+locked-stop)
+    launchctl disable "$job"
+    rm -f "$plist"
+    if loaded; then
+        if ready; then rpc stop >/dev/null; fi
+        if loaded; then launchctl bootout "$job" || ! loaded; fi
+    fi
+    for ((i=0;i<30;i++)); do
+        if ! loaded && ! ready; then echo Stopped; exit 0; fi
+        sleep 1
+    done
+    echo "The node is still shutting down." >&2; exit 1 ;;
+*) exit 2 ;;
+esac

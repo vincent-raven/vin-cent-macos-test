@@ -1,0 +1,41 @@
+name: VIN-CENT Mac Member Node controls
+on:
+  workflow_dispatch:
+    inputs:
+      core_run:
+        description: Successful core run containing the checkpointed packages
+        default: '49869634100'
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  member:
+    name: Member Node on ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: macos-15, arch: arm64}
+          - {runner: macos-15-intel, arch: x86_64}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: VIN-CENT-regtest-core-${{ matrix.arch }}
+          run-id: ${{ inputs.core_run }}
+          github-token: ${{ github.token }}
+          path: core-download
+      - name: Build, install, and test member controls
+        shell: bash
+        run: bash mac-member/package-test.sh "${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VIN-CENT-member-controls-${{ matrix.arch }}
+          path: member-results/*
+          if-no-files-found: error
+          retention-days: 7
