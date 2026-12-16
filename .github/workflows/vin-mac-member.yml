@@ -1,4 +1,4 @@
-name: VIN-CENT Mac Member Node controls
+name: VIN-CENT Mac Member Node pairing
 on:
   workflow_dispatch:
     inputs:
@@ -30,12 +30,12 @@ jobs:
           run-id: ${{ inputs.core_run }}
           github-token: ${{ github.token }}
           path: core-download
-      - name: Build, install, and test member controls
+      - name: Build, install, and test member controls and pairing
         shell: bash
         run: bash mac-member/package-test.sh "${{ matrix.arch }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: VIN-CENT-member-controls-${{ matrix.arch }}
+          name: VIN-CENT-member-pairing-${{ matrix.arch }}
           path: member-results/*
           if-no-files-found: error
           retention-days: 7

@@ -1,0 +1,95 @@
+#!/usr/bin/perl
+use strict;
+use warnings;
+use Fcntl qw(:DEFAULT :flock :mode O_NOFOLLOW O_NONBLOCK);
+use File::Path qw(make_path);
+use File::Temp qw(tempfile);
+use IPC::Open2;
+use JSON::PP;
+
+umask 0077;
+my ($action) = @ARGV;
+die "Unknown link action.\n" unless @ARGV == 1 && $action =~ /\A(?:request|status|cached)\z/;
+my $dir = "$ENV{HOME}/Library/Application Support/VIN-CENT/Member-Regtest/data/meco-regtest";
+make_path($dir, {mode => 0700});
+my @dir_info = lstat($dir);
+die "The link folder must be private.\n"
+    unless @dir_info && S_ISDIR($dir_info[2]) && $dir_info[4] == $< && !($dir_info[2] & 0077);
+
+sub check_file {
+    my ($fh) = @_;
+    my @s = stat($fh);
+    die "The saved link file must be private.\n"
+        unless @s && S_ISREG($s[2]) && $s[4] == $< && !($s[2] & 0077);
+}
+sysopen(my $lock, "$dir/link.lock", O_RDWR|O_CREAT|O_NOFOLLOW|O_NONBLOCK, 0600)
+    or die "Cannot open the private link folder.\n";
+check_file($lock);
+flock($lock, LOCK_EX) or die "Cannot lock the link folder.\n";
+
+sub read_private {
+    my ($path, $pattern) = @_;
+    my $fh;
+    unless (sysopen($fh, $path, O_RDONLY|O_NOFOLLOW|O_NONBLOCK)) {
+        return undef if $!{ENOENT};
+        die "Cannot open saved link information.\n";
+    }
+    check_file($fh);
+    my $n = read($fh, my $value, 65);
+    die "Saved link information is damaged. The file was preserved.\n"
+        unless defined($n) && $value =~ $pattern;
+    return $value;
+}
+sub save_private {
+    my ($path, $value) = @_;
+    my ($fh, $tmp) = tempfile('link-XXXXXXXX', DIR => $dir, UNLINK => 1);
+    print {$fh} $value or die "Could not save this link.\n";
+    close($fh) && rename($tmp, $path) or die "Could not finish saving this link.\n";
+}
+my $identity = "$dir/dyov.io.credential";
+my $owner = "$dir/dyov.io.account";
+my $account_pattern = qr/\A[1-9][0-9]{0,18}\z/;
+my $key = read_private($identity, qr/\A[0-9a-f]{64}\z/);
+my $saved = read_private($owner, $account_pattern);
+die "Your saved link is missing its device credential.\n" if defined($saved) && !defined($key);
+if ($action eq 'cached') {
+    print defined($saved) ? "linked $saved\n" : "unlinked\n";
+    exit;
+}
+unless (defined $key) {
+    open(my $random, '<:raw', '/dev/urandom') or die "Cannot create this computer's identity.\n";
+    read($random, my $bytes, 32) == 32 or die "Cannot create this computer's identity.\n";
+    $key = unpack('H*', $bytes);
+    save_private($identity, $key);
+}
+
+my $pid = open2(my $out, my $in, '/usr/bin/curl', '-q', '--silent', '--show-error',
+    '--proto', '=https', '--max-time', '12', '--max-filesize', '4096',
+    '--user-agent', 'VIN-CENT-Node/1.0.0', '--header', 'Content-Type: application/json',
+    '--header', 'Accept: application/json', '--data-binary', '@-',
+    '--write-out', '\n%{http_code}', 'https://dyov.io/vin-regtest-device.php');
+print {$in} encode_json({action => $action, credential => $key});
+close($in);
+my $reply = do { local $/; <$out> };
+close($out);
+waitpid($pid, 0);
+die "Could not reach meCo. Try again when connected.\n" if $? || !defined $reply;
+$reply =~ s/\n(\d{3})\z// or die "Unexpected reply from meCo.\n";
+my $http = $1;
+die "meCo returned HTTP $http.\n" unless $http eq '200';
+my $r = eval { decode_json($reply) };
+die "Unexpected reply from meCo.\n" unless ref($r) eq 'HASH' && JSON::PP::is_bool($r->{linked});
+if ($r->{linked}) {
+    my $id = $r->{account_id};
+    die "Unexpected account number from meCo.\n" unless defined($id) && !ref($id) && $id =~ $account_pattern;
+    save_private($owner, "$id") unless defined($saved) && $saved eq "$id";
+    print "linked $id\n";
+} else {
+    my $code = $r->{code};
+    if ($action eq 'request') {
+        die "Unexpected pairing code from meCo.\n" unless defined($code) && !ref($code) && $code =~ /\A([0-9A-F]{5})([0-9A-F]{5})\z/;
+        $code = "$1-$2";
+    }
+    unlink($owner) or die "Cannot update the saved link.\n" if defined $saved;
+    print $action eq 'status' ? "unlinked\n" : "code $code\n";
+}

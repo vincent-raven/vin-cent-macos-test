@@ -19,6 +19,7 @@ osacompile -o "$app" mac-member/window.applescript
 plutil -replace CFBundleIdentifier -string io.dyov.vin-cent.member-regtest.app "$app/Contents/Info.plist"
 plutil -replace CFBundleVersion -string 1.0.0 "$app/Contents/Info.plist"
 install -m 755 mac-member/node-control "$res/node-control"
+install -m 755 mac-member/pair-client "$res/pair-client"
 for exe in vin-centd vin-cent-cli; do
     binary=$(find "$work/expanded" -type f -name "$exe")
     test -f "$binary"
@@ -39,8 +40,8 @@ iconutil -c icns "$icons" -o "$res/member.icns"
 plutil -replace CFBundleIconFile -string member.icns "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
-pkg="$root/member-results/VIN-CENT-Member-Node-1.0.0-regtest-$arch-controls-test.pkg"
-pkgbuild --root "$work/payload" --install-location / --identifier io.dyov.vin-cent.member-regtest.controls-test --version 1.0.0 "$pkg"
+pkg="$root/member-results/VIN-CENT-Member-Node-1.0.0-regtest-$arch-pairing-test.pkg"
+pkgbuild --root "$work/payload" --install-location / --identifier io.dyov.vin-cent.member-regtest.pairing-test --version 1.0.0 "$pkg"
 sudo /usr/sbin/installer -pkg "$pkg" -target /
 ctl="$installed/Contents/Resources/node-control"
 for exe in vin-centd vin-cent-cli; do cmp "$res/$exe" "$installed/Contents/Resources/$exe"; done
@@ -60,6 +61,8 @@ if launchctl print "$job" >/dev/null 2>&1; then exit 1; fi
 [[ $("$ctl" status) == Running ]]
 "$ctl" stop
 [[ $("$ctl" status) == Stopped ]]
+cmp mac-member/pair-client "$installed/Contents/Resources/pair-client"
+python3 mac-member/test-pair.py "$installed/Contents/Resources/pair-client"
 osadecompile "$installed/Contents/Resources/Scripts/main.scpt" >/dev/null
 open "$installed"
 for i in {1..20}; do
