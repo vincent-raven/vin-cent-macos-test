@@ -649,14 +649,11 @@ std::string HelpMessage(HelpMessageMode mode)
 
 std::string LicenseInfo()
 {
-    const std::string URL_SOURCE_CODE = "<https://github.com/NiftyRaven/x-coin>";
+    const std::string URL_SOURCE_CODE = "<https://github.com/vincent-raven/vin-cent-macos-test>";
     const std::string URL_WEBSITE = "<https://xferchain.net>";
     const std::string URL_DISCORD = "<https://discord.gg/FP7mYtBpxm>";
 
     return CopyrightHolders(strprintf(_("Copyright (C) %i-%i"), 2009, COPYRIGHT_YEAR) + " ") + "\n" +
-           "\n" +
-           "Nifty Raven (@NFTRVN on X)\n" +
-           "Anonymous public identity — display name and handle only.\n" +
            "\n" +
            strprintf(_("Website: %s"), URL_WEBSITE) + "\n" +
            strprintf(_("Community Discord: %s"), URL_DISCORD) + "\n" +
