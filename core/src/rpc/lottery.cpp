@@ -14,6 +14,11 @@
 #include "vinregtestroster.h"
 #ifdef VIN_REGTEST_BLS_DRAW
 #include "vinbeaconverify.h"
+#include "vinregtestadmission.h"
+#include "vinproducerwire.h"
+#include "consensus/validation.h"
+#include "core_io.h"
+#include "streams.h"
 #include "vinselection.h"
 #endif
 #include "rpc/server.h"
@@ -26,11 +31,13 @@
 
 #ifdef ENABLE_WALLET
 #include "wallet/wallet.h"
+#include "wallet/rpcwallet.h"
 #endif
 
 #include <univalue.h>
 
-static vinregtestroster::Roster ReadRegtestRoster(const CChainParams& params, int64_t draw)
+static vinregtestroster::Roster ReadRegtestRoster(const CChainParams& params, int64_t draw,
+                                                const CBlockIndex* parent = nullptr)
 {
     const auto require = [](bool ok, const char* reason) {
         if (!ok) throw JSONRPCError(RPC_INVALID_PARAMETER, reason);
@@ -42,7 +49,7 @@ static vinregtestroster::Roster ReadRegtestRoster(const CChainParams& params, in
     require(issuer.IsFullyValid(), "Invalid regtest roster public key");
 
     AssertLockHeld(cs_main);
-    const auto tip = chainActive.Tip();
+    const auto tip = parent ? parent : chainActive.Tip();
     require(tip, "No active tip");
     require(draw >= 1 && draw <= int64_t(tip->nHeight) + 1 && draw <= 4096,
                 "Draw height outside private diagnostic replay range");
@@ -58,7 +65,7 @@ static vinregtestroster::Roster ReadRegtestRoster(const CChainParams& params, in
     // a stale cache, and an update inside the draw's own block cannot enter.
     for (int height = 1; height < draw; ++height) {
         CBlock block;
-        if (!ReadBlockFromDisk(block, chainActive[height], params.GetConsensus()))
+        if (!ReadBlockFromDisk(block, tip->GetAncestor(height), params.GetConsensus()))
             throw JSONRPCError(RPC_DATABASE_ERROR, "Unable to read accepted roster history");
         for (const auto& tx : block.vtx) {
             for (const auto& out : tx->vout) {
@@ -100,24 +107,24 @@ static UniValue getmecoroster(const JSONRPCRequest& request)
 
 
 #ifdef VIN_REGTEST_BLS_DRAW
-static UniValue getmecodraw(const JSONRPCRequest& request)
+namespace {
+struct RegtestDraw {
+    uint256 parent, commitment, seed;
+    uint64_t sequence, winner;
+};
+
+RegtestDraw ComputeRegtestDraw(const CChainParams& params, int64_t draw,
+                               const std::string& sig, const CBlockIndex* branch = nullptr)
 {
-    if (request.fHelp || request.params.size() != 2)
-        throw std::runtime_error("getmecodraw draw_height signature_hex\n"
-            "Check a test beacon against this node's accepted signed roster and select one account.");
-    LOCK(cs_main);
-    const auto& params = GetParams();
-    const int64_t draw = request.params[0].get_int64();
-    const auto roster = ReadRegtestRoster(params, draw);
+    const auto roster = ReadRegtestRoster(params, draw, branch);
     if (roster.accounts.empty())
         throw JSONRPCError(RPC_INVALID_PARAMETER, "No eligible accounts in the accepted roster");
 
     const auto key = gArgs.GetArg("-vinregtestcommitteepubkey", std::string());
-    const auto sig = request.params[1].get_str();
     if (key.size() != 96 || !IsHex(key) || sig.size() != 192 || !IsHex(sig))
         throw JSONRPCError(RPC_INVALID_PARAMETER, "Invalid committee key or signature encoding");
     const auto genesis = params.GetConsensus().hashGenesisBlock;
-    const auto parent = chainActive[int(draw - 1)]->GetBlockHash();
+    const auto parent = (branch ? branch : chainActive[int(draw - 1)])->GetBlockHash();
     CHashWriter commitment(SER_GETHASH, 0);
     commitment << std::string("VIN-CENT/REGTEST/SIGNED-ROSTER-DRAW/v1")
                << parent << roster.sequence << roster.rule << roster.accounts;
@@ -128,15 +135,106 @@ static UniValue getmecodraw(const JSONRPCRequest& request)
     const auto winners = vinselection::SelectAccounts(roster.accounts, seed, 1);
     if (winners.size() != 1)
         throw JSONRPCError(RPC_INTERNAL_ERROR, "Account selection failed");
+    return {parent, root, seed, roster.sequence, winners.front()};
+}
+
+bool IsAdmissionRound(const CChainParams& params, const CBlockIndex* parent)
+{
+    return params.NetworkIDString() == "regtest" && parent &&
+           gArgs.GetArg("-vinregtestenforceparent", std::string()) == parent->GetBlockHash().GetHex();
+}
+} // namespace
+
+static UniValue getmecodraw(const JSONRPCRequest& request)
+{
+    if (request.fHelp || request.params.size() != 2)
+        throw std::runtime_error("getmecodraw draw_height signature_hex");
+    LOCK(cs_main);
+    const auto height = request.params[0].get_int64();
+    const auto draw = ComputeRegtestDraw(GetParams(), height, request.params[1].get_str());
     UniValue result(UniValue::VOBJ);
-    result.pushKV("draw_height", draw);
-    result.pushKV("parent_hash", parent.GetHex());
-    result.pushKV("roster_sequence", std::to_string(roster.sequence));
-    result.pushKV("commitment", root.GetHex());
-    result.pushKV("seed", seed.GetHex());
-    result.pushKV("blocksmith_account", std::to_string(winners.front()));
+    result.pushKV("draw_height", height);
+    result.pushKV("parent_hash", draw.parent.GetHex());
+    result.pushKV("roster_sequence", std::to_string(draw.sequence));
+    result.pushKV("commitment", draw.commitment.GetHex());
+    result.pushKV("seed", draw.seed.GetHex());
+    result.pushKV("blocksmith_account", std::to_string(draw.winner));
     return result;
 }
+
+// Fixture account bindings and beacon apply only to children of one configured parent.
+bool CheckRegtestDrawProducer(const CBlock& candidate, const CBlockIndex* parent,
+                              const CChainParams& params, CValidationState& state)
+{
+    if (!IsAdmissionRound(params, parent))
+        return true;
+    const int height = parent->nHeight + 1;
+    CBlock block(candidate);
+    if (block.nTime < nKAWPOWActivationTime)
+        block.nHeight = height;
+    vinproducer::Proof proof;
+    uint256 commitment;
+    if (!vinproducer::ExtractProof(block, proof, commitment) ||
+        !vinproducer::Verify(proof, params.GetConsensus().hashGenesisBlock, height,
+                             parent->GetBlockHash(), commitment))
+        return state.Invalid(false, REJECT_INVALID, "bad-vin-producer-proof");
+    const auto address = gArgs.GetArg("-vinregtestaccount" + std::to_string(proof.account), std::string());
+    const auto destination = DecodeDestination(address);
+    if (!boost::get<CKeyID>(&destination) ||
+        lottery::IdFromScript(GetScriptForDestination(destination)) != proof.node)
+        return state.Invalid(false, REJECT_INVALID, "bad-vin-account-key");
+    try {
+        const auto beacon = gArgs.GetArg("-vinregtestbeacon", std::string());
+        if (ComputeRegtestDraw(params, height, beacon, parent).winner != proof.account)
+            return state.Invalid(false, REJECT_INVALID, "bad-vin-draw-winner");
+    } catch (const UniValue&) {
+        return state.Error("Unable to verify private regtest roster and beacon");
+    }
+    return true;
+}
+
+#ifdef ENABLE_WALLET
+static UniValue signregtestproducerblock(const JSONRPCRequest& request)
+{
+    if (request.fHelp || request.params.size() != 3)
+        throw std::runtime_error("signregtestproducerblock blockhex account_string wallet_address");
+    CWallet* wallet = GetWalletForJSONRPCRequest(request);
+    if (!wallet)
+        throw JSONRPCError(RPC_WALLET_ERROR, "Select a fixture wallet");
+    LOCK2(cs_main, wallet->cs_wallet);
+    const auto parent = chainActive.Tip();
+    if (!IsAdmissionRound(GetParams(), parent))
+        throw JSONRPCError(RPC_INVALID_PARAMETER, "Requires the configured regtest parent");
+    CBlock block;
+    vinproducer::Proof proof;
+    if (!DecodeHexBlk(block, request.params[0].get_str()) ||
+        block.hashPrevBlock != parent->GetBlockHash() ||
+        !ParseUInt64(request.params[1].get_str(), &proof.account))
+        throw JSONRPCError(RPC_INVALID_PARAMETER, "Invalid fixture block, parent or account");
+    proof.height = parent->nHeight + 1;
+    if (block.nTime < nKAWPOWActivationTime)
+        block.nHeight = proof.height;
+    const auto destination = DecodeDestination(request.params[2].get_str());
+    const auto keyID = boost::get<CKeyID>(&destination);
+    CKey key;
+    if (!keyID || !wallet->GetKey(*keyID, key))
+        throw JSONRPCError(RPC_WALLET_ERROR, "Fixture key unavailable");
+    proof.node = lottery::IdFromScript(GetScriptForDestination(destination));
+    proof.genesis = GetParams().GetConsensus().hashGenesisBlock;
+    proof.parent = block.hashPrevBlock;
+    if (!vinproducer::UnsignedCandidate(block, proof.candidate) ||
+        !vinproducer::Sign(proof, key) || !vinproducer::AttachProof(block, proof))
+        throw JSONRPCError(RPC_INVALID_PARAMETER, "Invalid producer fixture");
+    if (block.nTime >= nKAWPOWActivationTime) {
+        uint256 mix;
+        block.GetHashFull(mix);
+        block.mix_hash = mix;
+    }
+    CDataStream encoded(SER_NETWORK, PROTOCOL_VERSION);
+    encoded << block;
+    return HexStr(encoded.begin(), encoded.end());
+}
+#endif
 #endif
 
 UniValue getlotteryinfo(const JSONRPCRequest& request)
@@ -912,6 +1010,9 @@ static const CRPCCommand commands[] =
     { "lottery",            "getreleasenotes",        &getreleasenotes,        {"json"} },
     { "lottery",            "mockxsignin",            &mockxsignin,            {"payload"} },
 #ifdef VIN_REGTEST_BLS_DRAW
+#ifdef ENABLE_WALLET
+    { "hidden", "signregtestproducerblock", &signregtestproducerblock, {"blockhex", "account_string", "wallet_address"} },
+#endif
     { "lottery", "getmecodraw", &getmecodraw, {"draw_height", "signature_hex"} },
 #endif
     { "lottery",            "getmecoroster",       &getmecoroster,       {"draw_height"} },

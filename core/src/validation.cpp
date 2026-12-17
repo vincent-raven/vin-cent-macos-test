@@ -6,6 +6,9 @@
 
 #include "validation.h"
 #include "vinqpregtest.h"
+#ifdef VIN_REGTEST_BLS_DRAW
+#include "vinregtestadmission.h"
+#endif
 #include "vinqpid.h"
 #include "vinparticipationbranch.h"
 
@@ -2626,6 +2629,11 @@ static bool ConnectBlock(const CBlock& block, CValidationState& state, CBlockInd
     assert((pindex->phashBlock == nullptr) ||
            (*pindex->phashBlock == block.GetHash()));
     int64_t nTimeStart = GetTimeMicros();
+
+#ifdef VIN_REGTEST_BLS_DRAW
+    if (!CheckRegtestDrawProducer(block, pindex->pprev, chainparams, state))
+        return false;
+#endif
 
     // Diagnostic only: evaluate against this block's parent branch.
     TraceRegtestParticipationParent(

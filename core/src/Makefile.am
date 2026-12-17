@@ -697,7 +697,7 @@ libraven_server_a_SOURCES += \
 
 if VIN_REGTEST_BLS_DRAW
 libraven_server_a_CPPFLAGS += -DVIN_REGTEST_BLS_DRAW
-libraven_server_a_SOURCES += vinbeaconverify.cpp vinbeaconverify.h
+libraven_server_a_SOURCES += vinbeaconverify.cpp vinbeaconverify.h vinregtestadmission.h
 endif
 
 # VIN_QP_INCREMENTAL_REPLAY_BUILD_V1
