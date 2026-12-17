@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+label=io.dyov.vin-cent.member-regtest.presence
+plist="/Library/LaunchAgents/$label.plist"
+# Other users load this agent at their next graphical login.
+[[ ${3:-/} == / ]] || exit 0
+uid=$(stat -f %u /dev/console)
+if [[ $uid != 0 ]] && launchctl print "gui/$uid" >/dev/null 2>&1; then
+    if launchctl print "gui/$uid/$label" >/dev/null 2>&1; then
+        launchctl bootout "gui/$uid/$label"
+    fi
+    launchctl bootstrap "gui/$uid" "$plist"
+fi

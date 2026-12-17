@@ -1,0 +1,86 @@
+#!/usr/bin/perl
+use strict;
+use warnings;
+use IO::Socket::INET;
+use IO::Select;
+use FindBin;
+use JSON::PP;
+
+my $host = '127.0.0.1:17861';
+my $origin = 'https://dyov.io';
+$SIG{PIPE} = 'IGNORE';
+
+sub output {
+    my ($name, $arg) = @_;
+    open my $pipe, '-|', "$FindBin::Bin/$name", $arg or return '';
+    my $text = <$pipe> // '';
+    close $pipe or return '';
+    chomp $text;
+    return $text;
+}
+sub reply {
+    my ($client, $status, $cors, $body) = @_;
+    print {$client} "HTTP/1.1 $status\r\nConnection: close\r\nCache-Control: no-store\r\n";
+    if ($cors) {
+        print {$client} "Access-Control-Allow-Origin: $origin\r\nVary: Origin\r\n";
+        print {$client} "Access-Control-Allow-Methods: GET, OPTIONS\r\nAccess-Control-Allow-Private-Network: true\r\n";
+    }
+    print {$client} "Content-Type: application/json\r\nContent-Length: ", length($body), "\r\n\r\n", $body;
+}
+sub serve {
+    my ($client) = @_;
+    my $request = '';
+    until (index($request, "\r\n\r\n") >= 0) {
+        my $n = sysread($client, my $chunk, 1024);
+        return unless $n;
+        $request .= $chunk;
+        return reply($client, '400 Bad Request', 0, '') if length($request) > 8192;
+    }
+    my ($head) = split /\r\n\r\n/, $request, 2;
+    my ($line, @headers) = split /\r\n/, $head;
+    my ($method) = $line =~ m{\A(GET|OPTIONS) /v1/member-node HTTP/1\.[01]\z};
+    return reply($client, '404 Not Found', 0, '') unless $method;
+    my %h;
+    for (@headers) {
+        my ($k, $v) = /^([\w-]+):[ \t]*(.*?)[ \t]*$/;
+        return reply($client, '400 Bad Request', 0, '') unless defined $k;
+        $k = lc $k;
+        return reply($client, '400 Bad Request', 0, '') if exists $h{$k};
+        $h{$k} = $v;
+    }
+    return reply($client, '403 Forbidden', 0, '')
+        unless ($h{host} // '') eq $host && ($h{origin} // '') eq $origin;
+    if ($method eq 'OPTIONS') {
+        return reply($client, '403 Forbidden', 0, '')
+            unless ($h{'access-control-request-method'} // '') eq 'GET';
+        return reply($client, '204 No Content', 1, '');
+    }
+    my $state = output('node-control','status');
+    my $link = output('pair-client','cached');
+    my ($account) = $link =~ /^linked ([1-9][0-9]{0,18})$/;
+    my $body = encode_json({app => 'VIN-CENT Member Node', version => 1,
+        runtime => $state eq 'Running' ? 'running' : $state eq 'Stopped' ? 'stopped' : 'unknown',
+        linked_account => $account});
+    reply($client, '200 OK', 1, $body);
+}
+sub foreground_user {
+    return 1 unless $^O eq 'darwin';
+    my @console = stat('/dev/console');
+    return @console && $console[4] == $<;
+}
+while (1) {
+    unless (foreground_user()) { sleep 2; next; }
+    my $server = IO::Socket::INET->new(LocalAddr => '127.0.0.1', LocalPort => 17861,
+    Listen => 8, Proto => 'tcp', ReuseAddr => 1);
+    unless ($server) { sleep 2; next; }
+    my $ready = IO::Select->new($server);
+    while (foreground_user()) {
+        next unless $ready->can_read(1);
+        my $client = $server->accept() or next;
+        $client->autoflush(1);
+        eval { local $SIG{ALRM} = sub { die "Timeout\n" }; alarm 7; serve($client) if foreground_user(); };
+        alarm 0;
+        close $client;
+    }
+    close $server;
+}
