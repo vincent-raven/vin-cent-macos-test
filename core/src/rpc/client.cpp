@@ -93,6 +93,7 @@ static const CRPCConvertParam vRPCConvertParams[] =
     { "getbalance", 2, "include_watchonly" },
     { "getblockhash", 0, "height" },
     { "getmecoroster", 0, "draw_height" },
+    { "getmecodraw", 0, "draw_height" },
     { "waitforblockheight", 0, "height" },
     { "waitforblockheight", 1, "timeout" },
     { "waitforblock", 1, "timeout" },

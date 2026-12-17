@@ -695,6 +695,11 @@ libraven_server_a_SOURCES += \
     vinregtestroster.h \
     vinselection.h
 
+if VIN_REGTEST_BLS_DRAW
+libraven_server_a_CPPFLAGS += -DVIN_REGTEST_BLS_DRAW
+libraven_server_a_SOURCES += vinbeaconverify.cpp vinbeaconverify.h
+endif
+
 # VIN_QP_INCREMENTAL_REPLAY_BUILD_V1
 # Optional regtest replay continuity; existing modes retained.
 libraven_server_a_SOURCES += \

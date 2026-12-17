@@ -1,0 +1,52 @@
+name: VIN-CENT 3-of-5 signed-list draw
+on:
+  push:
+    branches: ['regtest/meco-draw-*']
+    paths: ['core/**', '.github/workflows/vin-draw-regtest.yml']
+  pull_request:
+    paths:
+      - 'core/src/vinregtestroster.h'
+      - 'core/src/rpc/lottery.cpp'
+      - 'core/test/functional/vin_meco_roster.py'
+      - 'core/test/functional/vin_meco_draw.py'
+      - 'core/test/functional/vin_draw_shares.cjs'
+      - 'core/src/vinbeaconverify.cpp'
+      - 'core/src/vinselection.cpp'
+      - '.github/workflows/vin-draw-regtest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  two-nodes:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential automake autoconf libtool pkg-config bsdmainutils libssl-dev libevent-dev libdb++-dev libboost-system-dev libboost-filesystem-dev libboost-chrono-dev libboost-thread-dev libboost-program-options-dev libboost-test-dev
+      - name: Check out pinned blst verifier
+        uses: actions/checkout@v4
+        with:
+          repository: supranational/blst
+          ref: 54e6e55674722fc2797ebb4bbb71b26d881eb4b8
+          path: blst
+          persist-credentials: false
+      - name: Build blst and install the independent test signer
+        run: |
+          (cd blst && bash build.sh)
+          test -s blst/libblst.a
+          npm install --prefix "$RUNNER_TEMP/vin-fixture" --no-audit --no-fund --ignore-scripts @noble/curves@1.9.1
+          echo "NODE_PATH=$RUNNER_TEMP/vin-fixture/node_modules" >> "$GITHUB_ENV"
+      - name: Build the VIN-CENT daemon
+        working-directory: core
+        run: |
+          bash ./autogen.sh
+          CPPFLAGS="-I$GITHUB_WORKSPACE/blst/bindings" LDFLAGS="-L$GITHUB_WORKSPACE/blst" ./configure --enable-vin-regtest-draw --without-gui --disable-bench --disable-tests --without-miniupnpc --disable-zmq --with-incompatible-bdb CXXFLAGS="-O0 -g0" CFLAGS="-O1 -g0"
+          make -C src -j2 xcoind
+      - name: Verify the 3-of-5 draw on two private nodes
+        working-directory: core
+        run: python3 test/functional/vin_meco_draw.py

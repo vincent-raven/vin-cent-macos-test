@@ -12,6 +12,10 @@
 #include "crypto/sha256.h"
 #include "rpc/protocol.h"
 #include "vinregtestroster.h"
+#ifdef VIN_REGTEST_BLS_DRAW
+#include "vinbeaconverify.h"
+#include "vinselection.h"
+#endif
 #include "rpc/server.h"
 #include "script/standard.h"
 #include "util.h"
@@ -26,26 +30,20 @@
 
 #include <univalue.h>
 
-static UniValue getmecoroster(const JSONRPCRequest& request)
+static vinregtestroster::Roster ReadRegtestRoster(const CChainParams& params, int64_t draw)
 {
-    if (request.fHelp || request.params.size() > 1)
-        throw std::runtime_error("getmecoroster ( draw_height )\n"
-            "Private regtest diagnostic: replay signed roster updates through the draw's parent.");
     const auto require = [](bool ok, const char* reason) {
         if (!ok) throw JSONRPCError(RPC_INVALID_PARAMETER, reason);
     };
-    const auto& params = GetParams();
     require(params.NetworkIDString() == "regtest", "Private regtest only");
     const auto keyHex = gArgs.GetArg("-vinregtestrosterpubkey", std::string());
     require(keyHex.size() == 66 && IsHex(keyHex), "Configure a compressed regtest roster key");
     const CPubKey issuer(ParseHex(keyHex));
     require(issuer.IsFullyValid(), "Invalid regtest roster public key");
 
-    LOCK(cs_main);
+    AssertLockHeld(cs_main);
     const auto tip = chainActive.Tip();
     require(tip, "No active tip");
-    const int64_t draw = request.params.empty() ? int64_t(tip->nHeight) + 1
-                                                : request.params[0].get_int64();
     require(draw >= 1 && draw <= int64_t(tip->nHeight) + 1 && draw <= 4096,
                 "Draw height outside private diagnostic replay range");
     const std::string genesis = params.GetConsensus().hashGenesisBlock.GetHex();
@@ -76,6 +74,18 @@ static UniValue getmecoroster(const JSONRPCRequest& request)
             }
         }
     }
+    return roster;
+}
+
+static UniValue getmecoroster(const JSONRPCRequest& request)
+{
+    if (request.fHelp || request.params.size() > 1)
+        throw std::runtime_error("getmecoroster ( draw_height )\n"
+            "Private regtest diagnostic: replay signed roster updates through the draw's parent.");
+    LOCK(cs_main);
+    const int64_t draw = request.params.empty() ? int64_t(chainActive.Height()) + 1
+                                                : request.params[0].get_int64();
+    const auto roster = ReadRegtestRoster(GetParams(), draw);
     UniValue result(UniValue::VOBJ), accounts(UniValue::VARR);
     for (const auto account : roster.accounts)
         accounts.push_back(std::to_string(account));
@@ -88,6 +98,46 @@ static UniValue getmecoroster(const JSONRPCRequest& request)
     return result;
 }
 
+
+#ifdef VIN_REGTEST_BLS_DRAW
+static UniValue getmecodraw(const JSONRPCRequest& request)
+{
+    if (request.fHelp || request.params.size() != 2)
+        throw std::runtime_error("getmecodraw draw_height signature_hex\n"
+            "Check a test beacon against this node's accepted signed roster and select one account.");
+    LOCK(cs_main);
+    const auto& params = GetParams();
+    const int64_t draw = request.params[0].get_int64();
+    const auto roster = ReadRegtestRoster(params, draw);
+    if (roster.accounts.empty())
+        throw JSONRPCError(RPC_INVALID_PARAMETER, "No eligible accounts in the accepted roster");
+
+    const auto key = gArgs.GetArg("-vinregtestcommitteepubkey", std::string());
+    const auto sig = request.params[1].get_str();
+    if (key.size() != 96 || !IsHex(key) || sig.size() != 192 || !IsHex(sig))
+        throw JSONRPCError(RPC_INVALID_PARAMETER, "Invalid committee key or signature encoding");
+    const auto genesis = params.GetConsensus().hashGenesisBlock;
+    const auto parent = chainActive[int(draw - 1)]->GetBlockHash();
+    CHashWriter commitment(SER_GETHASH, 0);
+    commitment << std::string("VIN-CENT/REGTEST/SIGNED-ROSTER-DRAW/v1")
+               << parent << roster.sequence << roster.rule << roster.accounts;
+    const uint256 root = commitment.GetHash();
+    uint256 seed;
+    if (!vinbeacon::VerifyAndDeriveSeed(genesis, root, draw, ParseHex(key), ParseHex(sig), seed))
+        throw JSONRPCError(RPC_INVALID_PARAMETER, "Invalid beacon for this signed-roster draw");
+    const auto winners = vinselection::SelectAccounts(roster.accounts, seed, 1);
+    if (winners.size() != 1)
+        throw JSONRPCError(RPC_INTERNAL_ERROR, "Account selection failed");
+    UniValue result(UniValue::VOBJ);
+    result.pushKV("draw_height", draw);
+    result.pushKV("parent_hash", parent.GetHex());
+    result.pushKV("roster_sequence", std::to_string(roster.sequence));
+    result.pushKV("commitment", root.GetHex());
+    result.pushKV("seed", seed.GetHex());
+    result.pushKV("blocksmith_account", std::to_string(winners.front()));
+    return result;
+}
+#endif
 
 UniValue getlotteryinfo(const JSONRPCRequest& request)
 {
@@ -861,6 +911,9 @@ static const CRPCCommand commands[] =
     { "lottery",            "getxsession",            &getxsession,            {} },
     { "lottery",            "getreleasenotes",        &getreleasenotes,        {"json"} },
     { "lottery",            "mockxsignin",            &mockxsignin,            {"payload"} },
+#ifdef VIN_REGTEST_BLS_DRAW
+    { "lottery", "getmecodraw", &getmecodraw, {"draw_height", "signature_hex"} },
+#endif
     { "lottery",            "getmecoroster",       &getmecoroster,       {"draw_height"} },
     { "lottery",            "registeractivenode",     &registeractivenode,     {"payout", "xaccount", "xuserid"} },
     { "lottery",            "addxverified",           &addxverified,           {"handle", "userid"} },

@@ -105,6 +105,14 @@ AM_CONDITIONAL([HAVE_DOXYGEN], [test -n "$DOXYGEN"])
 AC_ARG_VAR(PYTHONPATH, Augments the default search path for python module files)
 
 # Enable wallet
+AC_ARG_ENABLE([vin-regtest-draw],
+    [AS_HELP_STRING([--enable-vin-regtest-draw], [build the private BLS draw diagnostic (requires blst)])],
+    [], [enable_vin_regtest_draw=no])
+AM_CONDITIONAL([VIN_REGTEST_BLS_DRAW], [test "x$enable_vin_regtest_draw" = "xyes"])
+AS_IF([test "x$enable_vin_regtest_draw" = "xyes"], [
+    AC_CHECK_LIB([blst], [blst_p2_uncompress], [], [AC_MSG_ERROR([regtest draw requires libblst])])
+])
+
 AC_ARG_ENABLE([wallet],
   [AS_HELP_STRING([--disable-wallet],
   [disable wallet (enabled by default)])],
