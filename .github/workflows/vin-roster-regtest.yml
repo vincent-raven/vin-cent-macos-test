@@ -1,0 +1,35 @@
+name: VIN-CENT signed roster regtest
+on:
+  push:
+    branches: ['regtest/meco-roster-*']
+    paths: ['core/**', '.github/workflows/vin-roster-regtest.yml']
+  pull_request:
+    paths:
+      - 'core/src/vinregtestroster.h'
+      - 'core/src/rpc/lottery.cpp'
+      - 'core/test/functional/vin_meco_roster.py'
+      - '.github/workflows/vin-roster-regtest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  two-nodes:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential automake autoconf libtool pkg-config bsdmainutils libssl-dev libevent-dev libdb++-dev libboost-system-dev libboost-filesystem-dev libboost-chrono-dev libboost-thread-dev libboost-program-options-dev libboost-test-dev
+      - name: Build the VIN-CENT daemon
+        working-directory: core
+        run: |
+          bash ./autogen.sh
+          ./configure --without-gui --disable-bench --disable-tests --without-miniupnpc --disable-zmq --with-incompatible-bdb CXXFLAGS="-O0 -g0" CFLAGS="-O1 -g0"
+          make -C src -j2 xcoind
+      - name: Run signed-list rollover on two private nodes
+        working-directory: core
+        run: python3 test/functional/vin_meco_roster.py

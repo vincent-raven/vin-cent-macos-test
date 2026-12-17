@@ -9,6 +9,9 @@
 #include "chainparams.h"
 #include "hostshare.h"
 #include "lottery.h"
+#include "crypto/sha256.h"
+#include "rpc/protocol.h"
+#include "vinregtestroster.h"
 #include "rpc/server.h"
 #include "script/standard.h"
 #include "util.h"
@@ -22,6 +25,69 @@
 #endif
 
 #include <univalue.h>
+
+static UniValue getmecoroster(const JSONRPCRequest& request)
+{
+    if (request.fHelp || request.params.size() > 1)
+        throw std::runtime_error("getmecoroster ( draw_height )\n"
+            "Private regtest diagnostic: replay signed roster updates through the draw's parent.");
+    const auto require = [](bool ok, const char* reason) {
+        if (!ok) throw JSONRPCError(RPC_INVALID_PARAMETER, reason);
+    };
+    const auto& params = GetParams();
+    require(params.NetworkIDString() == "regtest", "Private regtest only");
+    const auto keyHex = gArgs.GetArg("-vinregtestrosterpubkey", std::string());
+    require(keyHex.size() == 66 && IsHex(keyHex), "Configure a compressed regtest roster key");
+    const CPubKey issuer(ParseHex(keyHex));
+    require(issuer.IsFullyValid(), "Invalid regtest roster public key");
+
+    LOCK(cs_main);
+    const auto tip = chainActive.Tip();
+    require(tip, "No active tip");
+    const int64_t draw = request.params.empty() ? int64_t(tip->nHeight) + 1
+                                                : request.params[0].get_int64();
+    require(draw >= 1 && draw <= int64_t(tip->nHeight) + 1 && draw <= 4096,
+                "Draw height outside private diagnostic replay range");
+    const std::string genesis = params.GetConsensus().hashGenesisBlock.GetHex();
+    auto verify = [&issuer](const vinregtestroster::Bytes& message,
+                            const vinregtestroster::Bytes& signature) {
+        uint256 digest;
+        CSHA256().Write(message.data(), message.size()).Finalize(digest.begin());
+        return CPubKey::CheckLowS(signature) && issuer.Verify(digest, signature);
+    };
+    vinregtestroster::Roster roster;
+    // Deliberately replay the accepted branch. A reorg cannot leave behind
+    // a stale cache, and an update inside the draw's own block cannot enter.
+    for (int height = 1; height < draw; ++height) {
+        CBlock block;
+        if (!ReadBlockFromDisk(block, chainActive[height], params.GetConsensus()))
+            throw JSONRPCError(RPC_DATABASE_ERROR, "Unable to read accepted roster history");
+        for (const auto& tx : block.vtx) {
+            for (const auto& out : tx->vout) {
+                const auto& script = out.scriptPubKey;
+                if (out.nValue != 0 || script.size() < 2 || script.size() > 524 ||
+                    script[0] != OP_RETURN) continue;
+                auto pos = script.begin() + 1;
+                opcodetype op;
+                vinregtestroster::Bytes payload;
+                if (script.GetOp(pos, op, payload) && pos == script.end() &&
+                    script == (CScript() << OP_RETURN << payload))
+                    vinregtestroster::Apply(payload, genesis, height, verify, roster);
+            }
+        }
+    }
+    UniValue result(UniValue::VOBJ), accounts(UniValue::VARR);
+    for (const auto account : roster.accounts)
+        accounts.push_back(std::to_string(account));
+    result.pushKV("accounts", accounts);
+    result.pushKV("sequence", std::to_string(roster.sequence));
+    result.pushKV("rule_version", std::to_string(roster.rule));
+    result.pushKV("recorded_height", roster.recordedHeight);
+    result.pushKV("draw_height", draw);
+    result.pushKV("parent_hash", chainActive[int(draw - 1)]->GetBlockHash().GetHex());
+    return result;
+}
+
 
 UniValue getlotteryinfo(const JSONRPCRequest& request)
 {
@@ -795,6 +861,7 @@ static const CRPCCommand commands[] =
     { "lottery",            "getxsession",            &getxsession,            {} },
     { "lottery",            "getreleasenotes",        &getreleasenotes,        {"json"} },
     { "lottery",            "mockxsignin",            &mockxsignin,            {"payload"} },
+    { "lottery",            "getmecoroster",       &getmecoroster,       {"draw_height"} },
     { "lottery",            "registeractivenode",     &registeractivenode,     {"payout", "xaccount", "xuserid"} },
     { "lottery",            "addxverified",           &addxverified,           {"handle", "userid"} },
     { "lottery",            "removexverified",        &removexverified,        {"handle"} },

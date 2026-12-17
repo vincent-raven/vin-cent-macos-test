@@ -692,6 +692,7 @@ libraven_server_a_SOURCES += \
     vinpulse.h \
     vinqpid.h \
     vinqpregtest.h \
+    vinregtestroster.h \
     vinselection.h
 
 # VIN_QP_INCREMENTAL_REPLAY_BUILD_V1
